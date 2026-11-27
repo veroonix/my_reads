@@ -1,13 +1,11 @@
 const express = require("express");
 const router = express.Router();
-const mongoose = require('mongoose')
 const UserBooks = require("../models/book.model"); // Импорт модели
 const fetch = require("node-fetch"); // Для запроса в Google API
 const verifyToken = require("../middleware/auth"); // Защита маршрутов
 
 const api = 'https://www.googleapis.com';
 const apiKey = process.env.REACT_APP_GOOGLE_BOOKS_API_KEY;
-mongoose.connect('mongodb://localhost:27017/book-app')
 
 // 🔍 Поиск книги у пользователя или в Google Books API
 router.get("/books/search", verifyToken, async (req, res) => {

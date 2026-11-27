@@ -1,10 +1,7 @@
 const express = require("express");
 const router = express.Router();
-const mongoose = require('mongoose')
 const UserBooks = require("../models/book.model"); // Импорт модели
-const fetch = require("node-fetch"); // Для запроса в Google API
 const verifyToken = require("../middleware/auth"); // Защита маршрутов
-mongoose.connect('mongodb://localhost:27017/book-app')
 
 router.post("/books/add", verifyToken, async (req, res) => {
     const userId = req.user.userId; 
