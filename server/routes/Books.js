@@ -31,7 +31,7 @@ router.post("/books/add", verifyToken, async (req, res) => {
     }
 });
 
-// 📌 Маршрут для получения списка книг пользователя
+//Маршрут для получения списка книг пользователя
 router.get("/books/get", verifyToken, async (req, res) => {
     try {
         const userId = req.user.userId; 
@@ -45,7 +45,7 @@ router.get("/books/get", verifyToken, async (req, res) => {
 
         res.json(userBooks.books);
     } catch (error) {
-        res.status(500).json({ message: "❌ Ошибка сервера", error });
+        res.status(500).json({ message: "Ошибка сервера", error });
     }
 });
 
@@ -81,26 +81,24 @@ router.delete("/books/delete",  verifyToken, async (req, res) => {
 
         const userBooks = await UserBooks.findOne({ userId });
         if (!userBooks) {
-            return res.status(404).json({ message: "❌ Книги не найдены!" });
+            return res.status(404).json({ message: "Книги не найдены!" });
         }
 
         const initialCount = userBooks.books.length;
-        // Фильтруем массив и удаляем книгу с соответствующим bookId
         userBooks.books = userBooks.books.filter(book => book.bookId !== bookId);
 
-        // Если длина массива не изменилась, книга не была найдена
         if (userBooks.books.length === initialCount) {
         return res
             .status(404)
-            .json({ message: "❌ Книга с указанным bookId не найдена" });
+            .json({ message: "Книга с указанным bookId не найдена" });
         }
 
         // Сохраняем изменения
         await userBooks.save();
-        res.status(200).json({ message: "✅ Книга успешно удалена" })
+        res.status(200).json({ message: "Книга успешно удалена" })
     }
     catch (error) {
-        res.status(500).json({ message: "❌ Ошибка сервера", error });
+        res.status(500).json({ message: "Ошибка сервера", error });
     }
 })
 module.exports = router;
