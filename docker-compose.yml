@@ -12,6 +12,11 @@ services:
     restart: unless-stopped
     depends_on:
       - mongo
+    # Ключ можно задать в корневом .env (GOOGLE_BOOKS_API_KEY=...).
+    # Если переменной нет, сервер возьмёт её из смонтированного server/.env.
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - ./server/keys:/app/keys:ro
       - ./server/.env:/app/.env:ro
@@ -25,8 +30,6 @@ services:
       COOKIE_SECURE: "false"
       COOKIE_SAME_SITE: "lax"
       CLIENT_ORIGIN: http://localhost:3000
-      # Вставьте свой ключ Google Books API, чтобы поиск работал стабильно.
-      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
     ports:
       - "1337:1337"
 
