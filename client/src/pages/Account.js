@@ -23,21 +23,31 @@ function Account({ onLogout }) {
 
     const loadData = async () => {
         try {
-            const [me, books, sessionsData] = await Promise.all([
-                fetchWithAuth('/api/me'),
-                fetchWithAuth('/api/books/get'),
-                fetchWithAuth('/api/sessions'),
-            ])
-
+            const me = await fetchWithAuth('/api/me')
             setProfile(me)
-            setSessions(sessionsData || [])
 
-            const list = books || []
-            const byStatus = { planned: 0, reading: 0, finished: 0, favourites: 0 }
-            list.forEach(b => {
-                if (b.status in byStatus) byStatus[b.status] += 1
-            })
-            setStats({ total: list.length, byStatus })
+            // Книги и сессии загружаем независимо: ошибка в одном блоке
+            // не должна блокировать отображение профиля.
+            try {
+                const books = await fetchWithAuth('/api/books/get')
+                const list = books || []
+                const byStatus = { planned: 0, reading: 0, finished: 0, favourites: 0 }
+                list.forEach(b => {
+                    if (b.status in byStatus) byStatus[b.status] += 1
+                })
+                setStats({ total: list.length, byStatus })
+            } catch (err) {
+                console.error('Не удалось загрузить статистику книг:', err)
+                setStats({ total: 0, byStatus: { planned: 0, reading: 0, finished: 0, favourites: 0 } })
+            }
+
+            try {
+                const sessionsData = await fetchWithAuth('/api/sessions')
+                setSessions(sessionsData || [])
+            } catch (err) {
+                console.error('Не удалось загрузить сессии:', err)
+                setSessions([])
+            }
         } catch (err) {
             setError(err.message || 'Не удалось загрузить данные')
         }

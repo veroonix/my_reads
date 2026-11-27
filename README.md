@@ -65,7 +65,7 @@ cd ../server && npm run dev
 ```bash
 cd server
 node generate-keys.js
-cp .env.example .env   # при необходимости укажите свои пути и API-ключ
+cp .env.example .env   # при необходимости укажите пути к ключам и GOOGLE_BOOKS_API_KEY
 ```
 
 ### Запуск через Docker

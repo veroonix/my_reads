@@ -30,8 +30,9 @@ router.get("/books/get", verifyToken, async (req, res) => {
 
         const userBooks = await UserBooks.findOne({ userId });
 
+        // Отсутствие документа означает пустую коллекцию, а не ошибку.
         if (!userBooks) {
-            return res.status(404).json({ message: "❌ Книги не найдены!" });
+            return res.json([]);
         }
 
         res.json(userBooks.books);
