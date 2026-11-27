@@ -54,6 +54,9 @@
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s, box-shadow 0.3s;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .book-card:hover {
@@ -82,6 +85,9 @@
 
 .book-details {
   padding: 15px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .book-title {
@@ -107,6 +113,7 @@
   color: #f39c12;
   font-weight: bold;
   margin: 0 0 12px;
+  min-height: 1.2em;
 }
 
 /* Book status badges */
@@ -207,7 +214,8 @@
 
 /* BookCard.css */
 .status-control {
-  margin-top: 15px;
+  margin-top: auto;
+  padding: 0 15px 15px;
 }
 
 .status-select {
@@ -235,7 +243,9 @@
   text-decoration: none;
   color: inherit;
   cursor: pointer;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .book-card-content:hover .book-title {
