@@ -12,7 +12,15 @@ router.post("/books/add", verifyToken, async (req, res) => {
     if (!userBooks) {
         userBooks = new UserBooks({ userId, books: [{ bookId, title, author, cover, status }] });
     } else {
-        userBooks.books.push({ bookId, title, author, cover, status });
+        const existing = userBooks.books.find((b) => b.bookId === bookId);
+        if (existing) {
+            existing.status = status;
+            if (title) existing.title = title;
+            if (author) existing.author = author;
+            if (cover) existing.cover = cover;
+        } else {
+            userBooks.books.push({ bookId, title, author, cover, status });
+        }
     }
 
     await userBooks.save();

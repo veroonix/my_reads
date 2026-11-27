@@ -1,6 +1,4 @@
-//import { getStatusLabel } from "../utils/helpers";
-import { getStatusLabel } from "../utils/helpers";
-import { Link } from 'react-router-dom'; // Добавить импорт
+import { Link } from 'react-router-dom';
 import DropdownMenu from "./DropdownMenu";
 
 function BookCard({ book,  currentStatus, onStatusChange, onDelete, isInCollection = false }) {
@@ -59,8 +57,8 @@ function BookCard({ book,  currentStatus, onStatusChange, onDelete, isInCollecti
             {bookInfo.authors?.join(", ") }
           </p>
           <p className="book-rating">
-            {bookInfo.averageRating 
-              ? `★ ${bookInfo.averageRating}/5` 
+            {bookInfo.averageRating
+              ? `Google ★ ${bookInfo.averageRating}/5${bookInfo.ratingsCount ? ` (${bookInfo.ratingsCount})` : ''}`
               : ""}
           </p>
         </div>

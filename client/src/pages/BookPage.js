@@ -1,40 +1,66 @@
-// pages/BookPage.js
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from 'react-router-dom';
 import useReviews from '../hooks/useReviews';
 import useUserBooks from '../hooks/useUserBooks';
+import { fetchWithAuth } from '../utils/authFetch';
 import "../styles/BookPage.css";
+
+const STATUS_OPTIONS = [
+  { value: 'planned', label: 'Запланировано' },
+  { value: 'reading', label: 'Читаю' },
+  { value: 'finished', label: 'Прочитано' },
+  { value: 'favourites', label: 'Избранное' }
+];
+
+const STATUS_LABELS = {
+  planned: 'Запланировано',
+  reading: 'Читаю',
+  finished: 'Прочитано',
+  favourites: 'Избранное',
+};
 
 function BookPage() {
   const { bookId } = useParams();
   const navigate = useNavigate();
-  const { userBooks, deleteBook } = useUserBooks();
-  const { 
-    reviews, 
-    userReview, 
-    loading, 
-    error, 
+  const { userBooks, deleteBook, addBook, updateBookStatus } = useUserBooks();
+  const {
+    reviews,
+    userReview,
+    loading,
+    error,
     averageRating,
-    submitReview, 
-    deleteReview 
+    submitReview,
+    deleteReview
   } = useReviews(bookId);
 
-  const [formData, setFormData] = useState({
-    text: '',
-    rating: 0
-  });
+  const [volume, setVolume] = useState(null);
+  const [volumeError, setVolumeError] = useState('');
+  const [formData, setFormData] = useState({ text: '', rating: 0 });
 
-  // Заполнение формы при наличии отзыва
   useEffect(() => {
     if (userReview) {
       setFormData({
-        text: userReview.reviewText,
-        rating: userReview.userRating
+        text: userReview.reviewText || '',
+        rating: userReview.userRating || 0
       });
     }
   }, [userReview]);
 
-  // Обработчик отправки формы
+  useEffect(() => {
+    let mounted = true;
+    async function loadVolume() {
+      try {
+        const data = await fetchWithAuth(`/api/books/volume/${encodeURIComponent(bookId)}`);
+        if (mounted) setVolume(data);
+      } catch (err) {
+        console.error('Не удалось загрузить данные книги:', err);
+        if (mounted) setVolumeError('Не удалось загрузить данные книги из каталога.');
+      }
+    }
+    if (bookId) loadVolume();
+    return () => { mounted = false; };
+  }, [bookId]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -42,43 +68,97 @@ function BookPage() {
         reviewText: formData.text,
         userRating: formData.rating
       });
-    } catch (error) {
-      alert(error.message);
+    } catch (err) {
+      alert(err.message);
     }
   };
 
-  // Получение информации о книге
-  const currentBook = userBooks.find(b => b.bookId === bookId);
+  const collectionBook = userBooks.find(b => b.bookId === bookId);
+  const info = volume?.volumeInfo || {};
 
+  const title = info.title || collectionBook?.title || 'Без названия';
+  const authors = info.authors?.join(', ') || collectionBook?.author || 'Автор не указан';
+  const cover = info.imageLinks?.thumbnail?.replace('http://', 'https://') || collectionBook?.cover || '';
+  const description = info.description || 'Описание отсутствует.';
+  const googleRating = info.averageRating;
+  const googleRatingsCount = info.ratingsCount;
 
+  const handleStatusChange = async (e) => {
+    const status = e.target.value;
+    if (!status) return;
 
-  if (!currentBook) return <div>Книга не найдена в вашей коллекции</div>;
+    try {
+      if (collectionBook) {
+        await updateBookStatus(bookId, status);
+      } else {
+        await addBook(bookId, {
+          title,
+          authors: info.authors || (collectionBook?.author ? [collectionBook.author] : []),
+          imageLinks: { thumbnail: cover },
+        }, status);
+      }
+    } catch (err) {
+      alert('Не удалось обновить статус книги');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (window.confirm('Удалить книгу из коллекции?')) {
+      try {
+        await deleteBook(bookId);
+      } catch (err) {
+        alert('Не удалось удалить книгу');
+      }
+    }
+  };
+
+  const myReadsRatingText = reviews?.length
+    ? `Оценка MyReads: ${Number(averageRating).toFixed(1)} ★ (${reviews.length} ${reviews.length === 1 ? 'отзыв' : 'отзывов'})`
+    : 'Пока нет оценок MyReads. Станьте первым!';
 
   return (
     <div className="book-page">
-         <button 
-        className="back-button"
-        onClick={() => navigate(-1)} // Возврат на предыдущую страницу
-      >
+      <button className="back-button" onClick={() => navigate(-1)}>
         ← Назад
       </button>
 
       <div className="book-header">
-        <img src={currentBook.cover} alt={currentBook.title} />
+        {cover ? <img src={cover} alt={title} /> : <div className="no-cover">Обложка отсутствует</div>}
         <div className="book-info">
-        <h1>{currentBook.title}</h1>
-        <p className="authors">{currentBook.author}</p>
-        <div className="rating-container">
-          <span className="average-rating">
-            Средняя оценка: {typeof averageRating === 'number' ? averageRating.toFixed(1) : '0.0'} ★
-          </span>
-          <span className="status">Статус: {currentBook.status}</span>
+          <h1>{title}</h1>
+          <p className="authors">{authors}</p>
+          <div className="rating-container">
+            <span className="average-rating">{myReadsRatingText}</span>
+            {googleRating ? (
+              <span className="status">
+                Google Books: ★ {googleRating}/5{googleRatingsCount ? ` (${googleRatingsCount})` : ''}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="status-control">
+            <select value={collectionBook?.status || ''} onChange={handleStatusChange} className="status-select">
+              <option value="">{collectionBook ? 'Изменить статус' : 'Добавить в коллекцию'}</option>
+              {STATUS_OPTIONS.map(option => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+            {collectionBook?.status && (
+              <span className="status">Статус: {STATUS_LABELS[collectionBook.status] || collectionBook.status}</span>
+            )}
+          </div>
         </div>
       </div>
-      </div>
+
+      <section className="book-description">
+        <h2>Описание</h2>
+        <p dangerouslySetInnerHTML={{ __html: description }} />
+      </section>
+
+      {volumeError && <div className="error">{volumeError}</div>}
 
       <div className="reviews-section">
-        <h2>Отзывы ({reviews ? reviews.length : 0})</h2>
+        <h2>Отзывы MyReads ({reviews ? reviews.length : 0})</h2>
 
         {!loading && (
           <>
@@ -89,10 +169,7 @@ function BookPage() {
                     key={star}
                     type="button"
                     className={formData.rating >= star ? 'active' : ''}
-                    onClick={() => setFormData(prev => ({
-                      ...prev,
-                      rating: star
-                    }))}
+                    onClick={() => setFormData(prev => ({ ...prev, rating: star }))}
                   >
                     ★
                   </button>
@@ -101,25 +178,16 @@ function BookPage() {
 
               <textarea
                 value={formData.text}
-                onChange={e => setFormData(prev => ({
-                  ...prev,
-                  text: e.target.value
-                }))}
+                onChange={e => setFormData(prev => ({ ...prev, text: e.target.value }))}
                 placeholder="Ваш отзыв..."
               />
 
               <div className="form-actions">
-                <button type="submit" 
-                  className="submit-review-btn" 
-                >
+                <button type="submit" className="submit-review-btn">
                   {userReview ? 'Обновить' : 'Опубликовать'}
                 </button>
                 {userReview && (
-                  <button
-                    type="button"
-                    className="delete"
-                    onClick={deleteReview}
-                  >
+                  <button type="button" className="delete" onClick={deleteReview}>
                     Удалить отзыв
                   </button>
                 )}
@@ -131,9 +199,7 @@ function BookPage() {
                 <div key={review._id} className="review-card">
                   <div className="review-header">
                     <span className="user">{review.userId?.name || 'Аноним'}</span>
-                    <div className="stars">
-                      {'★'.repeat(review.userRating)}
-                    </div>
+                    <div className="stars">{'★'.repeat(review.userRating)}</div>
                   </div>
                   <p className="review-text">{review.reviewText}</p>
                   <time>{new Date(review.createdAt).toLocaleDateString()}</time>
@@ -147,16 +213,11 @@ function BookPage() {
         {error && <div className="error">{error}</div>}
       </div>
 
-      <button 
-        className="delete-book"
-        onClick={() => {
-          if (window.confirm('Удалить книгу из коллекции?')) {
-            deleteBook(bookId);
-          }
-        }}
-      >
-        Удалить книгу из коллекции
-      </button>
+      {collectionBook && (
+        <button className="delete-book" onClick={handleDelete}>
+          Удалить книгу из коллекции
+        </button>
+      )}
     </div>
   );
 }
