@@ -18,7 +18,6 @@ function RegisterPage({ setIsAuthenticated }) {
 
       if (data.status === 'ok') {
         sessionStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
         setIsAuthenticated(true);
         navigate('/search');
       } else {

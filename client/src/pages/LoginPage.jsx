@@ -20,7 +20,6 @@ function LoginPage({ setIsAuthenticated }) {
 
       if (data.status === 'ok') {
         sessionStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
         setIsAuthenticated(true);
         navigate('/');
       //  navigate('/search');

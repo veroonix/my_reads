@@ -5,6 +5,7 @@ import SearchPage from './pages/MySearchPage';
 import HomePage from './pages/HomePage';
 import MyBooksPage from './pages/MyBooksPage';
 import BookPage from './pages/BookPage';
+import Account from './pages/Account';
 import { useState, useEffect } from 'react';
 import "./styles/App.css";
 
@@ -26,6 +27,7 @@ function Header({ isAuthenticated, logout }) {
         <div className="nav-links">
           <Link to="/search" className="nav-link">Поиск</Link>
           <Link to="/my-books" className="nav-link">Мои книги</Link>
+          {isAuthenticated && <Link to="/account" className="nav-link">Профиль</Link>}
         </div>
         {isAuthenticated && (
           <button onClick={logout} className="auth-button logout">Выйти</button>
@@ -64,8 +66,13 @@ function AuthPage({ setIsAuthenticated }) {
 function App() {
   const { isAuthenticated, setIsAuthenticated } = useAuth();
 
-  // Функция выхода
-  const logout = () => {
+  // Функция выхода: сначала отзываем сессию на сервере, затем чистим-storage
+  const logout = async () => {
+    try {
+      await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+    } catch (err) {
+      console.error('Ошибка выхода:', err);
+    }
     localStorage.clear();
     sessionStorage.clear();
     setIsAuthenticated(false);
@@ -85,6 +92,7 @@ function App() {
         <Route path="/search" element={isAuthenticated ? <SearchPage /> : <Navigate to="/auth/login" replace />} />
         <Route path="/my-books" element={isAuthenticated ? <MyBooksPage /> : <Navigate to="/auth/login" replace />} />
         <Route path="/books/:bookId" element={isAuthenticated ? <BookPage /> : <Navigate to="/auth/login" replace />} />
+        <Route path="/account" element={isAuthenticated ? <Account onLogout={logout} /> : <Navigate to="/auth/login" replace />} />
 
         <Route path="*" element={<Navigate to={isAuthenticated ? "/" : "/auth/login"} replace />} />
       </Routes>

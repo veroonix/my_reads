@@ -1,71 +1,72 @@
-//const API_URL = 'http://localhost:1337';
+// Refresh-токен хранится только в httpOnly cookie сервера и в JS недоступен.
+// Access-токен живёт в sessionStorage и автоматически обновляется через /api/token.
 
-// Функция для получения нового accessToken
 async function getAccessToken() {
-    const refreshToken = localStorage.getItem('refreshToken');
     const response = await fetch(`/api/token`, {
         method: 'POST',
         credentials: 'include',
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken: refreshToken })
-        
-    });
+        headers: { 'Content-Type': 'application/json' },
+    })
 
     if (!response.ok) {
-       // throw new Error('Не удалось обновить токен');
-        window.location.href = '/login' //поменять на свою
+        window.location.href = '/login'
+        throw new Error('Не удалось обновить токен')
     }
 
-    const data = await response.json();
-    console.log("✅ Получен новый accessToken:", data.accessToken);
-    return data.accessToken;
+    const data = await response.json()
+    return data.accessToken
 }
 
-// Проверка, истёк ли accessToken
 function isTokenExpired(token) {
-    if (!token) return true; // Если токена нет, считаем его истекшим
+    if (!token) return true
 
     try {
-        const { exp } = JSON.parse(atob(token.split('.')[1])); // Извлекаем время истечения
-        return Date.now() >= exp * 1000; // ✅ Проверяем, истёк ли токен
+        const { exp } = JSON.parse(atob(token.split('.')[1]))
+        return Date.now() >= exp * 1000
     } catch (error) {
-        console.error(" Ошибка проверки токена:", error);
-        return true;
+        console.error('Ошибка проверки токена:', error)
+        return true
     }
 }
 
-// Обёртка для API-запросов
 async function fetchWithAuth(url, options = {}) {
-    let accessToken = sessionStorage.getItem('accessToken'); // 🔹 Получаем токен после логина
-    //console.log(" Текущий accessToken:", accessToken);
-    if (isTokenExpired(accessToken)) {
-        console.log("🔄 AccessToken истёк! Обновляем...");
-        accessToken = await getAccessToken();
-        sessionStorage.setItem("accessToken", accessToken);
-    }
-    console.log("Используем токен:", accessToken);
+    let accessToken = sessionStorage.getItem('accessToken')
 
-    let response = await fetch(`${url}`, {
+    if (isTokenExpired(accessToken)) {
+        accessToken = await getAccessToken()
+        sessionStorage.setItem('accessToken', accessToken)
+    }
+
+    let response = await fetch(url, {
         ...options,
         headers: {
             ...options.headers,
             Authorization: `Bearer ${accessToken}`,
         },
-        credentials: "include",
-    });
+        credentials: 'include',
+    })
 
-    if (response.status === 204) {
-        console.log("Ответ без контента (204), данные отсутствуют.");
-        return null; 
+    // Access мог истечь между проверкой и запросом — обновляем и повторяем один раз.
+    if (response.status === 401) {
+        accessToken = await getAccessToken()
+        sessionStorage.setItem('accessToken', accessToken)
+        response = await fetch(url, {
+            ...options,
+            headers: {
+                ...options.headers,
+                Authorization: `Bearer ${accessToken}`,
+            },
+            credentials: 'include',
+        })
     }
+
+    if (response.status === 204) return null
 
     if (!response.ok) {
-        console.error("❌ Ошибка запроса:", response.status);
-        throw new Error("Ошибка запроса");
+        throw new Error(`Ошибка запроса: ${response.status}`)
     }
 
-    console.log(" Запрос успешно выполнен!");
-    return response.json();
+    return response.json()
 }
 
-export { fetchWithAuth };
+export { fetchWithAuth }

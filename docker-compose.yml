@@ -1,0 +1,40 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    volumes:
+      - ./server/keys:/app/keys:ro
+      - ./server/.env:/app/.env:ro
+    environment:
+      NODE_ENV: production
+      PORT: 1337
+      MONGO_URI: mongodb://mongo:27017/book-app
+      PRIVATE_KEY_PATH: /app/keys/private.pem
+      PUBLIC_KEY_PATH: /app/keys/public.pem
+      REFRESHTOKEN_KEY_PATH: /app/keys/refresh.pem
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: "lax"
+      CLIENT_ORIGIN: http://localhost:3000
+    ports:
+      - "1337:1337"
+
+  client:
+    build: ./client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "3000:80"
+
+volumes:
+  mongo_data:

@@ -34,19 +34,9 @@
 
 ---
 
-## 🛠 Технологии
+## 🛠 Технологии и инструменты
 
-**Frontend:**
-- React
-- CSS Modules 
-
-**Backend:**
-- Node.js / Express
-- JWT для авторизации
-- Подключение к Google Books API
-
-**База данных:**
-- MongoDB
+Языки программирования: **JavaScript (ES6+), JSX, CSS, HTML5**; среда разработки: **Visual Studio Code**; frontend: **React, React Router, Material UI, Axios**; backend: **Node.js, Express**; база данных: **MongoDB**; авторизация: **JWT и bcrypt**; API: **Google Books API**; инструменты: **npm, Git, GitHub**.
 
 ---
 
@@ -64,8 +54,38 @@ cd client && npm install
 cd ../server && npm install
 
 # Запуск клиента
-npm start
+cd ../client && npm start
 
-# Запуск сервера
-npm run dev
+# Запуск сервера (в другом терминале)
+cd ../server && npm run dev
+```
+
+Перед локальным запуском сервера создайте ключи и `.env`:
+
+```bash
+cd server
+node generate-keys.js
+cp .env.example .env   # при необходимости укажите свои пути и API-ключ
+```
+
+### Запуск через Docker
+
+```bash
+# Ключи должны быть созданы заранее: node server/generate-keys.js
+docker-compose up --build
+```
+
+После запуска:
+- клиент — http://localhost:3000
+- сервер — http://localhost:1337
+- MongoDB — localhost:27017
+
+Cookie `refreshToken` выставляется сервером с флагами `HttpOnly`, `SameSite=Lax`, `Path=/api` и **без атрибута `Domain`** (браузеры отвергают `Domain=localhost`). Для локального HTTP `Secure` отключён. Для продакшена по HTTPS установите `COOKIE_SECURE=true` и `COOKIE_SAME_SITE=none`.
+
+### Аутентификация
+
+- `accessToken` живёт 15 минут и хранится в `sessionStorage`.
+- `refreshToken` хранится только в httpOnly cookie, в JavaScript недоступен и отдаётся сервером только при логине/регистрации и ротации.
+- При истечении `accessToken` клиент обращается к `/api/token`, сервер проверяет хеш refresh-токена в коллекции `sessions`, ротирует его и выдает новую пару.
+- Личный кабинет доступен по адресу `/account`: профиль, статистика и управление активными сессиями.
 

@@ -1,5 +1,5 @@
 import { fetchWithAuth } from "../utils/authFetch"
-const api = "http://localhost:1337"; 
+const api = "/api"; 
 
 
 const headers = {
