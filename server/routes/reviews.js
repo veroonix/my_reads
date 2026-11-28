@@ -2,8 +2,9 @@ const express = require("express");
 const router = express.Router();
 const UserReview = require("../models/reviews.model"); // Импорт модели
 const verifyToken = require("../middleware/auth"); // Защита маршрутов
+const requireVerified = require("../middleware/requireVerified");
 
-router.get("/books/reviews",  verifyToken, async (req, res) =>{
+router.get("/books/reviews",  verifyToken, requireVerified, async (req, res) =>{
     const { bookId } = req.query;
     try {
         const reviews = await UserReview.find({ bookId })
@@ -21,7 +22,7 @@ router.get("/books/reviews",  verifyToken, async (req, res) =>{
     }
 })
 
-router.get("/books/raiting", verifyToken, async (req, res) => {
+router.get("/books/raiting", verifyToken, requireVerified, async (req, res) => {
     const { bookId } = req.query;
     
     try {
@@ -67,7 +68,7 @@ router.get("/books/raiting", verifyToken, async (req, res) => {
     }
 });
 
-router.get("/books/user-review", verifyToken, async (req, res) => {
+router.get("/books/user-review", verifyToken, requireVerified, async (req, res) => {
     console.log(">> /books/user-review hit, query:", req.query);
     try {
         const userId = req.user.userId;
@@ -89,7 +90,7 @@ router.get("/books/user-review", verifyToken, async (req, res) => {
 });
 
 
-router.post("/books/review/add", verifyToken, async (req, res) => {
+router.post("/books/review/add", verifyToken, requireVerified, async (req, res) => {
   console.log("----- POST /books/review/add вызван -----");
   console.log("Тело запроса:", req.body);
 
@@ -126,7 +127,7 @@ router.post("/books/review/add", verifyToken, async (req, res) => {
   }
 });
 
-router.delete("/books/review/delete", verifyToken, async (req, res) => {
+router.delete("/books/review/delete", verifyToken, requireVerified, async (req, res) => {
     const userId = req.user.userId; 
     const { bookId} = req.body;
     try {

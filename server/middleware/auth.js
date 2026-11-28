@@ -6,26 +6,26 @@ const publicKey = fs.readFileSync(process.env.PUBLIC_KEY_PATH);
 
 const verifyToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
-    console.log("🟡 Получен заголовок авторизации:", authHeader);
+    console.log("Получен заголовок авторизации:", authHeader);
 
     if (!authHeader) {
-        console.warn("🚫 Нет заголовка Authorization! Доступ запрещён.");
-        return res.sendStatus(401); // Нет заголовка — отказ
+        console.warn("Нет заголовка Authorization! Доступ запрещён.");
+        return res.sendStatus(401); 
     }
 
     const token = authHeader.split(' ')[1];
-    console.log("🔑 Извлечён токен:", token);
+    console.log("Извлечён токен:", token);
 
     jwt.verify(token, publicKey, (err, decoded) => {
         if (err) {
-            console.error("❌ Ошибка проверки JWT:", err.message);
+            console.error("Ошибка проверки JWT:", err.message);
             return res.sendStatus(403); // Ошибка — отказ
         }
 
-        console.log("✅ Токен успешно верифицирован! Декодированные данные:", decoded);
+        console.log("Токен успешно верифицирован! Декодированные данные:", decoded);
         req.user = { userId: decoded.userId };
 
-        next(); // Передаём управление дальше
+        next(); 
     });
 };
 

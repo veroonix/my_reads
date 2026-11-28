@@ -65,8 +65,29 @@ cd ../server && npm run dev
 ```bash
 cd server
 node generate-keys.js
-cp .env.example .env   # при необходимости укажите пути к ключам и GOOGLE_BOOKS_API_KEY
+cp .env.example .env   # укажите пути к ключам, GOOGLE_BOOKS_API_KEY и настройки почты
 ```
+
+### Почта (Gmail OAuth2)
+
+Для отправки писем подтверждения email и восстановления пароля задайте в `server/.env`:
+
+```
+MAIL_TRANSPORT=gmail-oauth2
+GOOGLE_OAUTH_CLIENT_ID=...
+GOOGLE_OAUTH_CLIENT_SECRET=...
+GOOGLE_OAUTH_REFRESH_TOKEN=...
+GOOGLE_OAUTH_USER=ваш@gmail.com
+CLIENT_URL=http://localhost:3000
+```
+
+Нужны разрешения `gmail.send`. Если OAuth не настроен — используйте `MAIL_TRANSPORT=smtp` (пароль приложения Gmail) или `MAIL_TRANSPORT=console`: в последнем случае письма выводятся в консоль сервера со всеми ссылками.
+
+### Защита аккаунта
+
+- Регистрация создаёт неактивный аккаунт: вход возможен только после перехода по ссылке из письма. Флаг `REQUIRE_EMAIL_VERIFICATION=false` отключает требование (для демонстрации).
+- Восстановление пароля: `/forgot-password` → письмо со ссылкой на `/reset-password?token=...`. После смены пароля **все активные сессии отзываются**.
+- Ограничение частоты запросов через Redis (`REDIS_URL`): не более 5 попыток входа с IP+email за 15 минут, 3 запроса сброса в час. Без Redis используется in-memory хранилище.
 
 ### Запуск через Docker
 

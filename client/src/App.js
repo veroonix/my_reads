@@ -6,6 +6,10 @@ import HomePage from './pages/HomePage';
 import MyBooksPage from './pages/MyBooksPage';
 import BookPage from './pages/BookPage';
 import Account from './pages/Account';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import VerifyEmail from './pages/VerifyEmail';
+import VerificationBanner from './components/VerificationBanner';
 import { useState, useEffect } from 'react';
 import "./styles/App.css";
 
@@ -81,12 +85,16 @@ function App() {
   return (
     <Router>
       <Header isAuthenticated={isAuthenticated} logout={logout} />
-      
+      <VerificationBanner isAuthenticated={isAuthenticated} />
+
       <Routes>
         <Route path="/auth/*" element={isAuthenticated ? <Navigate to="/" replace /> : <AuthPage setIsAuthenticated={setIsAuthenticated} />} />
 
         <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage setIsAuthenticated={setIsAuthenticated} />} />
         <Route path="/register" element={isAuthenticated ? <Navigate to="/" replace /> : <RegisterPage setIsAuthenticated={setIsAuthenticated} />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
         <Route path="/" element={isAuthenticated ? <HomePage /> : <Navigate to="/auth/login" replace />} />
         <Route path="/search" element={isAuthenticated ? <SearchPage /> : <Navigate to="/auth/login" replace />} />

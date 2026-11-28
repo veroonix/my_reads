@@ -1,4 +1,5 @@
 const fs = require('fs')
+const crypto = require('crypto')
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcrypt')
 const Session = require('../models/session.model')
@@ -124,6 +125,21 @@ function serializeSession(session) {
     }
 }
 
+// Одноразовые токены для подтверждения email и сброса пароля.
+// В БД хранится только bcrypt-хеш, открытый токен уходит в письме.
+function generateOpaqueToken() {
+    return crypto.randomBytes(32).toString('hex')
+}
+
+function hashOpaqueToken(token) {
+    return bcrypt.hash(token, 10)
+}
+
+function verifyOpaqueToken(token, hash) {
+    if (!token || !hash) return Promise.resolve(false)
+    return bcrypt.compare(token, hash)
+}
+
 module.exports = {
     ACCESS_TTL,
     REFRESH_TTL_MS,
@@ -131,6 +147,9 @@ module.exports = {
     getClientInfo,
     generateAccessToken,
     generateRefreshToken,
+    generateOpaqueToken,
+    hashOpaqueToken,
+    verifyOpaqueToken,
     createSession,
     findActiveSession,
     rotateSession,

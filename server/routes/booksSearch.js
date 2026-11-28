@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const fetch = require("node-fetch"); // Для запроса в Google API
 const verifyToken = require("../middleware/auth"); // Защита маршрутов
+const requireVerified = require("../middleware/requireVerified");
 
 const api = 'https://www.googleapis.com';
 const apiKey = process.env.GOOGLE_BOOKS_API_KEY || process.env.REACT_APP_GOOGLE_BOOKS_API_KEY;
@@ -43,7 +44,7 @@ function dedupeItems(items = []) {
 }
 
 
-router.get("/books/search", verifyToken, async (req, res) => {
+router.get("/books/search", verifyToken, requireVerified, async (req, res) => {
     const { title } = req.query;
 
     if (!title || !title.trim()) {
@@ -82,7 +83,7 @@ router.get("/books/search", verifyToken, async (req, res) => {
 });
 
 
-router.get("/books/volume/:id", verifyToken, async (req, res) => {
+router.get("/books/volume/:id", verifyToken, requireVerified, async (req, res) => {
     const { id } = req.params;
 
     if (!id) {

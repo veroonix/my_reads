@@ -7,11 +7,18 @@ services:
     ports:
       - "27017:27017"
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
   server:
     build: ./server
     restart: unless-stopped
     depends_on:
       - mongo
+      - redis
     # Ключ можно задать в корневом .env (GOOGLE_BOOKS_API_KEY=...).
     # Если переменной нет, сервер возьмёт её из смонтированного server/.env.
     env_file:
@@ -30,6 +37,7 @@ services:
       COOKIE_SECURE: "false"
       COOKIE_SAME_SITE: "lax"
       CLIENT_ORIGIN: http://localhost:3000
+      REDIS_URL: redis://redis:6379
     ports:
       - "1337:1337"
 

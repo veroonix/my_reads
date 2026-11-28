@@ -1,6 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const verifyToken = require('../middleware/auth')
+const requireVerified = require("../middleware/requireVerified");
 const Session = require('../models/session.model')
 const {
     findActiveSession,
@@ -10,7 +11,7 @@ const {
 } = require('../utils/tokens')
 
 // Активные сессии пользователя
-router.get('/sessions', verifyToken, async (req, res) => {
+router.get('/sessions', verifyToken, requireVerified, async (req, res) => {
     try {
         const sessions = await Session.find({
             userId: req.user.userId,
@@ -46,7 +47,7 @@ router.post('/logout', async (req, res) => {
 })
 
 // Выход со всех устройств. Требует access-токен.
-router.post('/logout-all', verifyToken, async (req, res) => {
+router.post('/logout-all', verifyToken, requireVerified, async (req, res) => {
     try {
         await revokeAllSessions(req.user.userId, 'logout-all')
         res.clearCookie('refreshToken', { path: '/api' })
@@ -58,7 +59,7 @@ router.post('/logout-all', verifyToken, async (req, res) => {
 })
 
 // Отзыв конкретной сессии
-router.delete('/sessions/:id', verifyToken, async (req, res) => {
+router.delete('/sessions/:id', verifyToken, requireVerified, async (req, res) => {
     try {
         const session = await Session.findOne({
             _id: req.params.id,

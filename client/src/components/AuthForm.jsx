@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 function AuthForm({ type, onSubmit }) {
   const [name, setName] = useState('');
@@ -58,6 +59,11 @@ function AuthForm({ type, onSubmit }) {
 >
   {type === 'login' ? 'Войти' : 'Зарегистрироваться'}
 </button>
+        {type === 'login' && (
+          <p className="auth-switch">
+            <Link to="/forgot-password">Забыли пароль?</Link>
+          </p>
+        )}
       </form>
     </div>
   );

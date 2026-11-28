@@ -2,8 +2,9 @@ const express = require("express");
 const router = express.Router();
 const UserBooks = require("../models/book.model"); // Импорт модели
 const verifyToken = require("../middleware/auth"); // Защита маршрутов
+const requireVerified = require("../middleware/requireVerified");
 
-router.post("/books/add", verifyToken, async (req, res) => {
+router.post("/books/add", verifyToken, requireVerified, async (req, res) => {
     const userId = req.user.userId; 
     const {bookId, title, author, cover, status } = req.body;
     try {
@@ -32,7 +33,7 @@ router.post("/books/add", verifyToken, async (req, res) => {
 });
 
 //Маршрут для получения списка книг пользователя
-router.get("/books/get", verifyToken, async (req, res) => {
+router.get("/books/get", verifyToken, requireVerified, async (req, res) => {
     try {
         const userId = req.user.userId; 
 
@@ -49,7 +50,7 @@ router.get("/books/get", verifyToken, async (req, res) => {
     }
 });
 
-router.put('/books/update', verifyToken, async (req, res) => {
+router.put('/books/update', verifyToken, requireVerified, async (req, res) => {
   try {
     const { bookId, status } = req.body;
     const userId = req.user.userId; 
@@ -72,8 +73,8 @@ router.put('/books/update', verifyToken, async (req, res) => {
   }
 });
 
-// 📌 Маршрут для удаления книги пользователя
-router.delete("/books/delete",  verifyToken, async (req, res) => {
+// Маршрут для удаления книги пользователя
+router.delete("/books/delete",  verifyToken, requireVerified, async (req, res) => {
     const userId = req.user.userId; 
     try {
         const { bookId } = req.body;
