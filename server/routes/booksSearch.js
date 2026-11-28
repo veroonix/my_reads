@@ -44,7 +44,7 @@ function dedupeItems(items = []) {
 }
 
 
-router.get("/books/search", verifyToken, requireVerified, async (req, res) => {
+router.get("/books/search", async (req, res) => {
     const { title } = req.query;
 
     if (!title || !title.trim()) {
@@ -83,7 +83,7 @@ router.get("/books/search", verifyToken, requireVerified, async (req, res) => {
 });
 
 
-router.get("/books/volume/:id", verifyToken, requireVerified, async (req, res) => {
+router.get("/books/volume/:id", async (req, res) => {
     const { id } = req.params;
 
     if (!id) {

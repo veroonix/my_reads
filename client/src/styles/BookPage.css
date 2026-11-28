@@ -219,3 +219,19 @@ time {
     font-size: 2rem;
   }
 }
+.auth-hint {
+  background: #f8f9fa;
+  border: 1px solid #ecf0f1;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #7f8c8d;
+  font-size: 14px;
+}
+
+.auth-hint a {
+  color: #2980b9;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-hint a:hover { text-decoration: underline; }

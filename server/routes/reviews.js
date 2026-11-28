@@ -4,7 +4,7 @@ const UserReview = require("../models/reviews.model"); // Импорт моде�
 const verifyToken = require("../middleware/auth"); // Защита маршрутов
 const requireVerified = require("../middleware/requireVerified");
 
-router.get("/books/reviews",  verifyToken, requireVerified, async (req, res) =>{
+router.get("/books/reviews", async (req, res) =>{
     const { bookId } = req.query;
     try {
         const reviews = await UserReview.find({ bookId })
@@ -22,7 +22,7 @@ router.get("/books/reviews",  verifyToken, requireVerified, async (req, res) =>{
     }
 })
 
-router.get("/books/raiting", verifyToken, requireVerified, async (req, res) => {
+router.get("/books/raiting", async (req, res) => {
     const { bookId } = req.query;
     
     try {

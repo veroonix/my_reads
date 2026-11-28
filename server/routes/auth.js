@@ -65,6 +65,15 @@ router.post('/register', async (req, res) => {
             await safeSend(user.email, templates.welcomeMail(user.name))
         }
 
+        // Пока email не подтверждён — не выдаём токены и не авторизуем пользователя.
+        if (requireVerification()) {
+            return res.status(200).json({
+                status: 'ok',
+                message: 'На вашу почту отправлено письмо для подтверждения',
+                requiresVerification: true,
+            })
+        }
+
         const { refreshToken } = await createSession(user._id, req)
         res.cookie('refreshToken', refreshToken, cookieOptions())
 

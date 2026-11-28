@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AuthForm from '../components/AuthForm';
 
-function RegisterPage({ setIsAuthenticated }) {
+function RegisterPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
@@ -17,20 +17,24 @@ function RegisterPage({ setIsAuthenticated }) {
       const data = await response.json();
 
       if (data.status === 'ok') {
+        // При включённой верификации сервер не выдаёт токен — ждём подтверждения.
+        if (data.requiresVerification) {
+          navigate('/check-email', { state: { email } });
+          return;
+        }
         sessionStorage.setItem('accessToken', data.accessToken);
-        setIsAuthenticated(true);
-        navigate('/search');
+        window.location.href = '/';
       } else {
-        setError(data.error || 'Registration failed');
+        setError(data.error || 'Не удалось зарегистрироваться');
       }
     } catch (err) {
-      setError('Network error. Please try again later.');
+      setError('Ошибка сети. Попробуйте позже.');
     }
   };
 
   return (
     <>
-      {error && <div className="error-message">{error}</div>}
+      {error && <div className="auth-error">{error}</div>}
       <AuthForm type="register" onSubmit={handleRegister} />
     </>
   );

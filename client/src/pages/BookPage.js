@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import useReviews from '../hooks/useReviews';
 import useUserBooks from '../hooks/useUserBooks';
 import { fetchWithAuth } from '../utils/authFetch';
@@ -33,6 +33,7 @@ function BookPage() {
     deleteReview
   } = useReviews(bookId);
 
+  const isAuthenticated = !!sessionStorage.getItem('accessToken');
   const [volume, setVolume] = useState(null);
   const [volumeError, setVolumeError] = useState('');
   const [formData, setFormData] = useState({ text: '', rating: 0 });
@@ -136,17 +137,23 @@ function BookPage() {
             ) : null}
           </div>
 
-          <div className="status-control">
-            <select value={collectionBook?.status || ''} onChange={handleStatusChange} className="status-select">
-              <option value="">{collectionBook ? 'Изменить статус' : 'Добавить в коллекцию'}</option>
-              {STATUS_OPTIONS.map(option => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
-            {collectionBook?.status && (
-              <span className="status">Статус: {STATUS_LABELS[collectionBook.status] || collectionBook.status}</span>
-            )}
-          </div>
+          {isAuthenticated ? (
+            <div className="status-control">
+              <select value={collectionBook?.status || ''} onChange={handleStatusChange} className="status-select">
+                <option value="">{collectionBook ? 'Изменить статус' : 'Добавить в коллекцию'}</option>
+                {STATUS_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              {collectionBook?.status && (
+                <span className="status">Статус: {STATUS_LABELS[collectionBook.status] || collectionBook.status}</span>
+              )}
+            </div>
+          ) : (
+            <p className="auth-hint">
+              <Link to="/auth/login">Войдите</Link>, чтобы добавить книгу в коллекцию и изменить статус.
+            </p>
+          )}
         </div>
       </div>
 
@@ -160,7 +167,11 @@ function BookPage() {
       <div className="reviews-section">
         <h2>Отзывы MyReads ({reviews ? reviews.length : 0})</h2>
 
-        {!loading && (
+        {!loading && !isAuthenticated && (
+          <p className="auth-hint"><Link to="/auth/login">Войдите</Link>, чтобы оставить отзыв и оценку.</p>
+        )}
+
+        {!loading && isAuthenticated && (
           <>
             <form onSubmit={handleSubmit} className="review-form">
               <div className="rating">
@@ -213,7 +224,7 @@ function BookPage() {
         {error && <div className="error">{error}</div>}
       </div>
 
-      {collectionBook && (
+      {isAuthenticated && collectionBook && (
         <button className="delete-book" onClick={handleDelete}>
           Удалить книгу из коллекции
         </button>

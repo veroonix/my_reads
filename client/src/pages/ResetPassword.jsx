@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import '../styles/App.css'
+import '../styles/Auth.css'
 
 function ResetPassword() {
   const [params] = useSearchParams()
@@ -34,22 +34,34 @@ function ResetPassword() {
   }
 
   return (
-    <div className="auth-container">
-      <h1>Новый пароль</h1>
-      {error && <div className="error-message">{error}</div>}
-      {message && <div className="error-message">{message}</div>}
-      {!token ? (
-        <div className="error-message">Ссылка не содержит токен.</div>
-      ) : (
-        <form onSubmit={submit}>
-          <input value={password} onChange={e => setPassword(e.target.value)} type="password" placeholder="Новый пароль" required minLength={6} />
-          <br />
-          <button type="submit" disabled={busy} className="auth-button register">
-            {busy ? 'Сохраняем...' : 'Сменить пароль'}
-          </button>
-        </form>
-      )}
-      <p className="auth-switch"><Link to="/auth/login">Ко входу</Link></p>
+    <div className="auth-page">
+      <div className="auth-card">
+        <div className="auth-icon">🔒</div>
+        <h1>Новый пароль</h1>
+        <p className="auth-lead">Придумайте новый пароль для вашего аккаунта.</p>
+        {error && <div className="auth-error">{error}</div>}
+        {message && <div className="auth-success">{message}</div>}
+        {!token ? (
+          <div className="auth-error">Ссылка не содержит токен.</div>
+        ) : (
+          <form onSubmit={submit} className="auth-form">
+            <label htmlFor="rp-password">Новый пароль</label>
+            <input
+              id="rp-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              type="password"
+              placeholder="Не менее 6 символов"
+              required
+              minLength={6}
+            />
+            <button type="submit" disabled={busy} className="auth-primary">
+              {busy ? 'Сохраняем...' : 'Сменить пароль'}
+            </button>
+          </form>
+        )}
+        <p className="auth-switch"><Link to="/auth/login">Ко входу</Link></p>
+      </div>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import VerificationBanner from './components/VerificationBanner';
+import CheckEmail from './pages/CheckEmail';
 import { useState, useEffect } from 'react';
 import "./styles/App.css";
 
@@ -55,15 +56,11 @@ function useAuth() {
 
 function AuthPage({ setIsAuthenticated }) {
   return (
-    <div className="auth-container">
-      
-      
-      <Routes>
-        <Route path="/login" element={<LoginPage setIsAuthenticated={setIsAuthenticated} />} />
-        <Route path="/register" element={<RegisterPage setIsAuthenticated={setIsAuthenticated} />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage setIsAuthenticated={setIsAuthenticated} />} />
+      <Route path="/register" element={<RegisterPage setIsAuthenticated={setIsAuthenticated} />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
   );
 }
 
@@ -95,11 +92,12 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/check-email" element={<CheckEmail />} />
 
         <Route path="/" element={isAuthenticated ? <HomePage /> : <Navigate to="/auth/login" replace />} />
-        <Route path="/search" element={isAuthenticated ? <SearchPage /> : <Navigate to="/auth/login" replace />} />
+        <Route path="/search" element={<SearchPage />} />
         <Route path="/my-books" element={isAuthenticated ? <MyBooksPage /> : <Navigate to="/auth/login" replace />} />
-        <Route path="/books/:bookId" element={isAuthenticated ? <BookPage /> : <Navigate to="/auth/login" replace />} />
+        <Route path="/books/:bookId" element={<BookPage />} />
         <Route path="/account" element={isAuthenticated ? <Account onLogout={logout} /> : <Navigate to="/auth/login" replace />} />
 
         <Route path="*" element={<Navigate to={isAuthenticated ? "/" : "/auth/login"} replace />} />

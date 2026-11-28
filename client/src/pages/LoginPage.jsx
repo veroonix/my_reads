@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import AuthForm from '../components/AuthForm';
-
-//const API_URL = 'http://localhost:1337';
 
 function LoginPage({ setIsAuthenticated }) {
   const navigate = useNavigate();
@@ -22,22 +20,20 @@ function LoginPage({ setIsAuthenticated }) {
         sessionStorage.setItem('accessToken', data.accessToken);
         setIsAuthenticated(true);
         navigate('/');
-      //  navigate('/search');
+      } else if (data.code === 'EMAIL_NOT_VERIFIED') {
+        navigate('/check-email', { state: { email } });
       } else {
-        setError(data.error || 'Please check your email and password');
+        setError(data.message || data.error || 'Проверьте email и пароль');
       }
     } catch (err) {
-      setError('Network error. Please try again later.');
+      setError('Ошибка сети. Попробуйте позже.');
     }
   };
 
   return (
     <>
-      {error && <div className="error-message">{error}</div>}
+      {error && <div className="auth-error">{error}</div>}
       <AuthForm type="login" onSubmit={handleLogin} />
-      <p className="auth-switch">
-        Нет аккаунта?  <Link to="/auth/register" style={{ color: '#4f46e5', fontWeight: '500' }}>Зарегистрируйтесь</Link>
-      </p>
     </>
   );
 }
