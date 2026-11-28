@@ -7,6 +7,9 @@ require('dotenv').config()
 const cookieParser = require('cookie-parser')
 app.use(cookieParser())
 
+// nginx передаёт X-Forwarded-For — доверяем одному прокси для корректного rate limiting.
+app.set('trust proxy', 1)
+
 app.use(cors({
     origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000',
     credentials: true,
