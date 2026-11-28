@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
-const UserBooks = require("../models/book.model"); // Импорт модели
-const verifyToken = require("../middleware/auth"); // Защита маршрутов
+const UserBooks = require("../models/book.model"); 
+const verifyToken = require("../middleware/auth"); 
 const requireVerified = require("../middleware/requireVerified");
 
 router.post("/books/add", verifyToken, requireVerified, async (req, res) => {
