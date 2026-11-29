@@ -46,6 +46,25 @@
   margin-top: 20px;
 }
 
+.search-section-title {
+  margin: 1.5rem 0 0.75rem;
+  color: #2c3e50;
+  font-size: 1.15rem;
+}
+
+.primary-result {
+  margin-bottom: 1.5rem;
+}
+
+.primary-result .books-grid {
+  grid-template-columns: minmax(220px, 280px);
+}
+
+.similar-results {
+  border-top: 1px solid #ecf0f1;
+  padding-top: 0.5rem;
+}
+
 /* Book card */
 .book-card {
   background: white;
@@ -106,6 +125,18 @@
 .book-authors {
   color: #7f8c8d;
   font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.book-edition {
+  color: #5b6b78;
+  font-size: 12px;
+  margin: 0 0 4px;
+}
+
+.book-editions-count {
+  color: #8b98a3;
+  font-size: 12px;
   margin: 0 0 8px;
 }
 

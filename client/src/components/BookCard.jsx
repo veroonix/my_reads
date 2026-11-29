@@ -1,9 +1,28 @@
 import { Link } from 'react-router-dom';
 import DropdownMenu from "./DropdownMenu";
 
-function BookCard({ book,  currentStatus, onStatusChange, onDelete, isInCollection = false }) {
-  const bookInfo = book.volumeInfo;
-  const bookId = book.id;
+function readYear(publishedDate = '') {
+  const match = String(publishedDate).match(/\d{4}/);
+  return match ? match[0] : '';
+}
+
+function getDefaultEdition(work) {
+  const editions = work.editions || [];
+  return editions.find(edition => edition.bookId === work.defaultEditionId) || editions[0] || null;
+}
+
+function BookCard({ work, currentStatus, onStatusChange, onDelete, isInCollection = false }) {
+  const edition = getDefaultEdition(work);
+  const bookId = edition?.bookId || '';
+  const title = edition?.title || work.title || 'Без названия';
+  const authors = edition?.authors?.length ? edition.authors : (work.authors || []);
+  const cover = edition?.cover || work.cover || '';
+  const year = readYear(edition?.publishedDate);
+  const publisher = edition?.publisher || '';
+  const editionLabel = [publisher, year].filter(Boolean).join(' · ');
+  const googleRating = edition ? edition.averageRating : work.googleRating;
+  const googleRatingsCount = edition ? edition.ratingsCount : work.googleRatingsCount;
+  const editionsCount = work.editions?.length || 0;
 
   const statusOptions = [
     { value: 'planned', label: 'Запланировано' },
@@ -12,13 +31,14 @@ function BookCard({ book,  currentStatus, onStatusChange, onDelete, isInCollecti
     { value: 'favourites', label: 'Избранное' }
   ];
 
-   const handleChange = (e) => {
-    onStatusChange(bookId, e.target.value); // Вызываем функцию обновления статуса
+  const handleChange = (e) => {
+    if (!e.target.value) return;
+    onStatusChange(work.workId || bookId, e.target.value);
   };
 
   const handleDelete = () => {
-    if(window.confirm("Вы уверены, что хотите удалить книгу из коллекции?")) {
-      onDelete(bookId);
+    if (window.confirm("Вы уверены, что хотите удалить книгу из коллекции?")) {
+      onDelete(work.workId || bookId);
     }
   };
 
@@ -29,7 +49,7 @@ function BookCard({ book,  currentStatus, onStatusChange, onDelete, isInCollecti
           <DropdownMenu
             trigger={<span className="menu-dots">⋮</span>}
           >
-            <button 
+            <button
               className="menu-item delete"
               onClick={handleDelete}
             >
@@ -38,27 +58,28 @@ function BookCard({ book,  currentStatus, onStatusChange, onDelete, isInCollecti
           </DropdownMenu>
         </div>
       )}
-       {/* Обернуть кликабельную область в Link */}
+
       <Link to={`/books/${bookId}`} className="book-card-content">
         <div className="book-cover">
-          {bookInfo.imageLinks?.thumbnail ? (
-            <img 
-              src={bookInfo.imageLinks.thumbnail.replace("http://", "https://")} 
-              alt={bookInfo.title}
-            />
+          {cover ? (
+            <img src={cover} alt={title} />
           ) : (
             <div className="no-cover">Обложка отсутствует</div>
           )}
         </div>
-        
+
         <div className="book-details">
-          <h3 className="book-title">{bookInfo.title}</h3>
+          <h3 className="book-title">{title}</h3>
           <p className="book-authors">
-            {bookInfo.authors?.join(", ") }
+            {authors.join(", ")}
           </p>
+          {editionLabel && <p className="book-edition">{editionLabel}</p>}
+          {editionsCount > 1 && (
+            <p className="book-editions-count">Изданий: {editionsCount}</p>
+          )}
           <p className="book-rating">
-            {bookInfo.averageRating
-              ? `Google ★ ${bookInfo.averageRating}/5${bookInfo.ratingsCount ? ` (${bookInfo.ratingsCount})` : ''}`
+            {googleRating
+              ? `Google ★ ${googleRating}/5${googleRatingsCount ? ` (${googleRatingsCount})` : ''}`
               : ""}
           </p>
         </div>
@@ -66,7 +87,7 @@ function BookCard({ book,  currentStatus, onStatusChange, onDelete, isInCollecti
 
       <div className="status-control">
         <select
-          value={currentStatus}
+          value={currentStatus || ''}
           onChange={handleChange}
           className="status-select"
         >

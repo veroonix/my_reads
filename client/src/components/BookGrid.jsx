@@ -1,12 +1,13 @@
 import BookCard from "./BookCard";
+
 function BookGrid({ books, onStatusChange }) {
   return (
     <div className="books-grid">
-      {books.map((item) => (
-        <BookCard 
-          key={item.id || item.volumeInfo.title}
-          book={item}
-          currentStatus={item.status}
+      {books.map((work) => (
+        <BookCard
+          key={work.workId || work._id}
+          work={work}
+          currentStatus={work.status}
           onStatusChange={onStatusChange}
         />
       ))}

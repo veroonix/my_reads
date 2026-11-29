@@ -3,33 +3,45 @@ import { useState, useEffect, useCallback } from 'react';
 import { fetchWithAuth } from '../utils/authFetch';
 import { apiUrl, publicFetch } from '../utils/api';
 
-export default function useReviews(bookId, enabled = true) {
+export default function useReviews(workId, enabled = true) {
   const [reviews, setReviews] = useState([]);
   const [userReview, setUserReview] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(workId));
   const [error, setError] = useState(null);
   const [averageRating, setAverageRating] = useState(0);
+  const [ratingsCount, setRatingsCount] = useState(0);
 
   // Основная функция загрузки данных
   const loadData = useCallback(async () => {
+    if (!workId) {
+      setReviews([]);
+      setUserReview(null);
+      setAverageRating(0);
+      setRatingsCount(0);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
 
       // Рейтинг и отзывы публичны; личный отзыв запрашиваем только для авторизованного.
       const [reviewsResponse, userReviewResponse] = await Promise.all([
-        publicFetch(`/books/raiting?bookId=${encodeURIComponent(bookId)}`),
+        publicFetch(`/books/raiting?workId=${encodeURIComponent(workId)}`),
         enabled
-          ? fetchWithAuth(apiUrl(`/books/user-review?bookId=${encodeURIComponent(bookId)}`))
+          ? fetchWithAuth(apiUrl(`/books/user-review?workId=${encodeURIComponent(workId)}`))
           : Promise.resolve(null)
       ]);
 
       if (reviewsResponse) {
         setReviews(reviewsResponse.reviews || []);
         setAverageRating(reviewsResponse.averageRating || 0);
+        setRatingsCount(reviewsResponse.ratingsCount || 0);
       } else {
         setReviews([]);
         setAverageRating(0);
+        setRatingsCount(0);
       }
 
       setUserReview(userReviewResponse);
@@ -38,24 +50,32 @@ export default function useReviews(bookId, enabled = true) {
     } finally {
       setLoading(false);
     }
-  }, [bookId, enabled]);
+  }, [workId, enabled]);
+
+  // При переходе к другому произведению не показываем отзыв предыдущего.
+  useEffect(() => {
+    setUserReview(null);
+    setReviews([]);
+    setAverageRating(0);
+    setRatingsCount(0);
+  }, [workId]);
 
   // Эффект для первичной загрузки данных
   useEffect(() => {
-    if (bookId) loadData();
-  }, [bookId, loadData]);
+    loadData();
+  }, [loadData]);
 
-  // Отправка/обновление отзыва
+  // Отправка/обновление отзыва. bookId — выбранное издание, workId — произведение.
   const submitReview = async (reviewData) => {
     try {
       const response = await fetchWithAuth(apiUrl('/books/review/add'), {
         method: 'POST',
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bookId: bookId,
+          workId,
+          bookId: reviewData.bookId,
           reviewText: reviewData.reviewText,
           userRating: reviewData.userRating,
-          createdAt: new Date().toISOString()
         })
       });
 
@@ -72,7 +92,7 @@ export default function useReviews(bookId, enabled = true) {
       await fetchWithAuth(apiUrl('/books/review/delete'), {
         method: 'DELETE',
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookId })
+        body: JSON.stringify({ workId })
       });
 
       await loadData();
@@ -87,6 +107,7 @@ export default function useReviews(bookId, enabled = true) {
     loading,
     error,
     averageRating,
+    ratingsCount,
     submitReview,
     deleteReview,
     refreshReviews: loadData

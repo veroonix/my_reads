@@ -39,6 +39,13 @@ function readBookId(value) {
     return readString(value, { min: 1, max: 128 })
 }
 
+// workId формируется сервером как work_ + SHA-1 от нормализованных названия и авторов.
+function readWorkId(value) {
+    if (typeof value !== 'string') return null
+    const workId = value.trim()
+    return /^work_[a-f0-9]{40}$/.test(workId) ? workId : null
+}
+
 function readStatus(value) {
     if (typeof value !== 'string') return null
     return BOOK_STATUSES.includes(value) ? value : null
@@ -90,6 +97,7 @@ module.exports = {
     readPassword,
     readName,
     readBookId,
+    readWorkId,
     readStatus,
     readOptionalRating,
     readReviewText,

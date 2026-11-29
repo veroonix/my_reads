@@ -2,6 +2,29 @@ import { useState, useEffect } from 'react';
 import { fetchWithAuth } from '../utils/authFetch';
 import { apiUrl } from '../utils/api';
 
+// Одна запись на произведение (workId). Издание (bookId) можно менять,
+// не создавая дубликат на полке.
+function buildBookPayload(work, edition, status) {
+  const authors = edition.authors?.length ? edition.authors : (work.authors || []);
+  const editionMeta = {
+    publisher: edition.publisher || '',
+    publishedDate: edition.publishedDate || '',
+    language: edition.language || '',
+    isbn: edition.isbn || '',
+    pageCount: edition.pageCount || null,
+  };
+
+  return {
+    workId: work.workId,
+    bookId: edition.bookId,
+    title: edition.title || work.title || '',
+    author: authors.join(', '),
+    cover: edition.cover || work.cover || '',
+    status,
+    editionMeta,
+  };
+}
+
 function useUserBooks(enabled = true) {
   const [userBooks, setUserBooks] = useState([]);
   const [loading, setLoading] = useState(enabled);
@@ -31,21 +54,28 @@ function useUserBooks(enabled = true) {
     fetchUserBooks();
   }, [enabled]);
 
-  // Добавление/обновление книги
-  const addBook = async (bookId, bookData, status) => {
+  // Добавление книги или обновление существующей записи по workId.
+  const addBook = async (work, edition, status) => {
+    const payload = buildBookPayload(work, edition, status);
+
     try {
       await fetchWithAuth(apiUrl("/books/add"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bookId,
-          title: bookData.title,
-          cover: bookData.imageLinks?.thumbnail,
-          status
-        })
+        body: JSON.stringify(payload)
       });
 
-      setUserBooks(prev => updateLocalBooks(prev, bookId, bookData, status));
+      setUserBooks(prev => {
+        const existing = prev.find(book => book.workId === payload.workId);
+        if (existing) {
+          return prev.map(book => (
+            book.workId === payload.workId
+              ? { ...book, ...payload, addedAt: book.addedAt }
+              : book
+          ));
+        }
+        return [...prev, { ...payload, addedAt: new Date().toISOString() }];
+      });
     } catch (error) {
       console.error("Ошибка добавления книги:", error);
       throw error;
@@ -53,17 +83,17 @@ function useUserBooks(enabled = true) {
   };
 
   // Обновление статуса книги
-  const updateBookStatus = async (bookId, newStatus) => {
+  const updateBookStatus = async (workId, newStatus) => {
     try {
       await fetchWithAuth(apiUrl("/books/update"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookId, status: newStatus })
+        body: JSON.stringify({ workId, status: newStatus })
       });
 
       setUserBooks(prev =>
         prev.map(book =>
-          book.bookId === bookId ? { ...book, status: newStatus } : book
+          book.workId === workId ? { ...book, status: newStatus } : book
         )
       );
     } catch (error) {
@@ -72,30 +102,16 @@ function useUserBooks(enabled = true) {
     }
   };
 
-  // Вспомогательная функция для обновления локального состояния
-  const updateLocalBooks = (prevBooks, bookId, bookData, status) => {
-    const existingIndex = prevBooks.findIndex(b => b.bookId === bookId);
-    return existingIndex >= 0
-      ? prevBooks.map(b => b.bookId === bookId ? { ...b, status } : b)
-      : [...prevBooks, {
-          bookId,
-          title: bookData.title,
-          cover: bookData.imageLinks?.thumbnail,
-          authors: bookData.authors?.join(', '),
-          status
-        }];
-  };
-
-  const deleteBook = async (bookId) => {
+  const deleteBook = async (workId) => {
     try {
       await fetchWithAuth(apiUrl("/books/delete"), {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookId })
+        body: JSON.stringify({ workId })
       });
 
       setUserBooks(prev =>
-        prev.filter(book => book.bookId !== bookId)
+        prev.filter(book => book.workId !== workId)
       );
     } catch (error) {
       console.error("Ошибка удаления книги:", error);

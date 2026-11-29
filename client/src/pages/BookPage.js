@@ -13,25 +13,75 @@ const STATUS_OPTIONS = [
   { value: 'favourites', label: 'Избранное' }
 ];
 
+function readYear(publishedDate = '') {
+  const match = String(publishedDate).match(/\d{4}/);
+  return match ? match[0] : '';
+}
+
+function formatEditionOption(edition) {
+  const parts = [
+    edition.publisher || 'Издательство не указано',
+    readYear(edition.publishedDate) || 'год не указан',
+    edition.language || ''
+  ].filter(Boolean);
+
+  return parts.join(' · ');
+}
+
 function BookPage({ isAuthenticated = false }) {
   const { bookId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const loginUrl = buildLoginUrl(`${location.pathname}${location.search}`);
-  const { userBooks, deleteBook, addBook, updateBookStatus } = useUserBooks(isAuthenticated);
+  const { userBooks, deleteBook, addBook } = useUserBooks(isAuthenticated);
+
+  const [work, setWork] = useState(null);
+  const [selectedEditionId, setSelectedEditionId] = useState(bookId);
+  const [volumeError, setVolumeError] = useState('');
+  const [formData, setFormData] = useState({ text: '', rating: 0 });
+
+  const workId = work?.workId;
   const {
     reviews,
     userReview,
     loading,
     error,
     averageRating,
+    ratingsCount,
     submitReview,
     deleteReview
-  } = useReviews(bookId, isAuthenticated);
+  } = useReviews(workId, isAuthenticated);
 
-  const [volume, setVolume] = useState(null);
-  const [volumeError, setVolumeError] = useState('');
-  const [formData, setFormData] = useState({ text: '', rating: 0 });
+  useEffect(() => {
+    let mounted = true;
+
+    setWork(null);
+    setVolumeError('');
+    setSelectedEditionId(bookId);
+
+    async function loadWork() {
+      try {
+        const data = await publicFetch(`/books/volume/${encodeURIComponent(bookId)}`);
+        if (!mounted) return;
+
+        const editionIds = (data.editions || []).map(edition => edition.bookId);
+        setWork(data);
+        setSelectedEditionId(
+          editionIds.includes(bookId) ? bookId : data.defaultEditionId
+        );
+      } catch (err) {
+        console.error('Не удалось загрузить данные книги:', err);
+        if (mounted) setVolumeError(err.message || 'Не удалось загрузить данные книги из каталога.');
+      }
+    }
+
+    if (bookId) loadWork();
+    return () => { mounted = false; };
+  }, [bookId]);
+
+  useEffect(() => {
+    setFormData({ text: '', rating: 0 });
+  }, [workId]);
 
   useEffect(() => {
     if (userReview) {
@@ -42,73 +92,66 @@ function BookPage({ isAuthenticated = false }) {
     }
   }, [userReview]);
 
-  useEffect(() => {
-    let mounted = true;
-    async function loadVolume() {
-      try {
-        const data = await publicFetch(`/books/volume/${encodeURIComponent(bookId)}`);
-        if (mounted) setVolume(data);
-      } catch (err) {
-        console.error('Не удалось загрузить данные книги:', err);
-        if (mounted) setVolumeError(err.message || 'Не удалось загрузить данные книги из каталога.');
-      }
-    }
-    if (bookId) loadVolume();
-    return () => { mounted = false; };
-  }, [bookId]);
+  const selectedEdition = work?.editions?.find(edition => edition.bookId === selectedEditionId)
+    || work?.editions?.find(edition => edition.bookId === work.defaultEditionId)
+    || work?.editions?.[0]
+    || null;
+
+  const collectionBook = userBooks.find(book => book.workId === workId);
+
+  const title = selectedEdition?.title || work?.title || collectionBook?.title || 'Без названия';
+  const authorsList = selectedEdition?.authors?.length ? selectedEdition.authors : (work?.authors || []);
+  const authors = authorsList.join(', ') || collectionBook?.author || 'Автор не указан';
+  const cover = selectedEdition?.cover || work?.cover || collectionBook?.cover || '';
+  const description = selectedEdition?.description || work?.description || 'Описание отсутствует.';
+  const googleRating = selectedEdition ? selectedEdition.averageRating : work?.googleRating;
+  const googleRatingsCount = selectedEdition ? selectedEdition.ratingsCount : work?.googleRatingsCount;
+
+  const editionMeta = selectedEdition ? [
+    selectedEdition.publisher && `Издательство: ${selectedEdition.publisher}`,
+    selectedEdition.publishedDate && `Год: ${selectedEdition.publishedDate}`,
+    selectedEdition.language && `Язык: ${selectedEdition.language}`,
+    selectedEdition.isbn && `ISBN: ${selectedEdition.isbn}`,
+    selectedEdition.pageCount && `Страниц: ${selectedEdition.pageCount}`
+  ].filter(Boolean) : [];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       await submitReview({
         reviewText: formData.text,
-        userRating: formData.rating
+        userRating: formData.rating,
+        bookId: selectedEdition?.bookId || bookId
       });
     } catch (err) {
       alert(err.message);
     }
   };
 
-  const collectionBook = userBooks.find(b => b.bookId === bookId);
-  const info = volume?.volumeInfo || {};
-
-  const title = info.title || collectionBook?.title || 'Без названия';
-  const authors = info.authors?.join(', ') || collectionBook?.author || 'Автор не указан';
-  const cover = info.imageLinks?.thumbnail?.replace('http://', 'https://') || collectionBook?.cover || '';
-  const description = info.description || 'Описание отсутствует.';
-  const googleRating = info.averageRating;
-  const googleRatingsCount = info.ratingsCount;
-
   const handleStatusChange = async (e) => {
     const status = e.target.value;
-    if (!status) return;
+    if (!status || !work || !selectedEdition) return;
 
     try {
-      if (collectionBook) {
-        await updateBookStatus(bookId, status);
-      } else {
-        await addBook(bookId, {
-          title,
-          authors: info.authors || (collectionBook?.author ? [collectionBook.author] : []),
-          imageLinks: { thumbnail: cover },
-        }, status);
-      }
+      // Повторное сохранение обновляет запись по workId и выбранное издание.
+      await addBook(work, selectedEdition, status);
     } catch (err) {
       alert('Не удалось обновить статус книги');
     }
   };
 
   const handleDelete = async () => {
+    if (!workId) return;
     if (window.confirm('Удалить книгу из коллекции?')) {
       try {
-        await deleteBook(bookId);
+        await deleteBook(workId);
       } catch (err) {
         alert('Не удалось удалить книгу');
       }
     }
   };
 
-  const hasLocalRatings = reviews?.length > 0;
+  const hasLocalRatings = ratingsCount > 0;
   const localRating = hasLocalRatings ? Number(averageRating).toFixed(1) : '—';
 
   return (
@@ -123,6 +166,29 @@ function BookPage({ isAuthenticated = false }) {
           <h1>{title}</h1>
           <p className="authors">{authors}</p>
 
+          {work?.editions?.length > 1 && (
+            <div className="edition-selector">
+              <label htmlFor="edition-select" className="status-label">Издание</label>
+              <select
+                id="edition-select"
+                value={selectedEdition?.bookId || ''}
+                onChange={e => setSelectedEditionId(e.target.value)}
+                className="status-select"
+              >
+                {work.editions.map(edition => (
+                  <option key={edition.bookId} value={edition.bookId}>
+                    {formatEditionOption(edition)}
+                  </option>
+                ))}
+              </select>
+              <p className="edition-count">Доступно изданий: {work.editions.length}</p>
+            </div>
+          )}
+
+          {editionMeta.length > 0 && (
+            <p className="edition-meta">{editionMeta.join(' · ')}</p>
+          )}
+
           <div className="book-ratings">
             <div className="rating-primary">
               <div className="rating-score">
@@ -132,7 +198,7 @@ function BookPage({ isAuthenticated = false }) {
               <div className="rating-copy">
                 <span className="rating-source">MyReads</span>
                 <span className="rating-count">
-                  {hasLocalRatings ? `оценок: ${reviews.length}` : 'пока нет оценок'}
+                  {hasLocalRatings ? `оценок: ${ratingsCount}` : 'пока нет оценок'}
                 </span>
               </div>
             </div>
