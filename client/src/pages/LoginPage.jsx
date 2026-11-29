@@ -1,27 +1,37 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import AuthForm from '../components/AuthForm';
+import { apiUrl } from '../utils/api';
+import { getSafeReturnUrl } from '../utils/returnUrl';
 
 function LoginPage({ setIsAuthenticated }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [error, setError] = useState('');
 
   const handleLogin = async ({ email, password }) => {
+    setError('');
     try {
-      const response = await fetch(`/api/login`, {
+      const response = await fetch(apiUrl('/login'), {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       });
 
       const data = await response.json();
 
-      if (data.status === 'ok') {
+      if (data.status === 'ok' && data.accessToken) {
         sessionStorage.setItem('accessToken', data.accessToken);
         setIsAuthenticated(true);
-        navigate('/');
+        navigate(getSafeReturnUrl(searchParams.get('returnUrl'), '/'), { replace: true });
       } else if (data.code === 'EMAIL_NOT_VERIFIED') {
-        navigate('/check-email', { state: { email } });
+        navigate('/check-email', {
+          state: {
+            email,
+            returnUrl: getSafeReturnUrl(searchParams.get('returnUrl'), '/'),
+          },
+        });
       } else {
         setError(data.message || data.error || 'Проверьте email и пароль');
       }
@@ -30,12 +40,7 @@ function LoginPage({ setIsAuthenticated }) {
     }
   };
 
-  return (
-    <>
-      {error && <div className="auth-error">{error}</div>}
-      <AuthForm type="login" onSubmit={handleLogin} />
-    </>
-  );
+  return <AuthForm type="login" onSubmit={handleLogin} error={error} />;
 }
 
 export default LoginPage;

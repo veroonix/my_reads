@@ -11,17 +11,22 @@ import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import VerificationBanner from './components/VerificationBanner';
 import CheckEmail from './pages/CheckEmail';
-import { useState, useEffect } from 'react';
+import RequireAuth from './components/RequireAuth';
+import { buildLoginUrl, getSafeReturnUrl, isAuthPath } from './utils/returnUrl';
+import { apiUrl } from './utils/api';
+import { useState } from 'react';
 import "./styles/App.css";
 
 // Компонент шапки с навигацией
 function Header({ isAuthenticated, logout }) {
   const location = useLocation();
-  
-  // Не показывать шапку на страницах входа/регистрации
-  if (['/login', '/register', '/auth'].includes(location.pathname)) {
+
+  // Не показывать шапку на страницах входа, регистрации и восстановления доступа
+  if (isAuthPath(location.pathname)) {
     return null;
   }
+
+  const currentPath = `${location.pathname}${location.search}`;
 
   return (
     <header className="app-header">
@@ -34,8 +39,13 @@ function Header({ isAuthenticated, logout }) {
           <Link to="/my-books" className="nav-link">Мои книги</Link>
           {isAuthenticated && <Link to="/account" className="nav-link">Профиль</Link>}
         </div>
-        {isAuthenticated && (
+        {isAuthenticated ? (
           <button onClick={logout} className="auth-button logout">Выйти</button>
+        ) : (
+          <div className="nav-links">
+            <Link to={buildLoginUrl(currentPath)} className="nav-link">Войти</Link>
+            <Link to="/register" className="auth-button register">Регистрация</Link>
+          </div>
         )}
       </nav>
     </header>
@@ -44,33 +54,29 @@ function Header({ isAuthenticated, logout }) {
 
 // Функция проверки аутентификации
 function useAuth() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  useEffect(() => {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const token = localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken');
-    setIsAuthenticated(!!token);
-  }, []);
+    return !!token;
+  });
 
   return { isAuthenticated, setIsAuthenticated };
 }
 
-function AuthPage({ setIsAuthenticated }) {
-  return (
-    <Routes>
-      <Route path="/login" element={<LoginPage setIsAuthenticated={setIsAuthenticated} />} />
-      <Route path="/register" element={<RegisterPage setIsAuthenticated={setIsAuthenticated} />} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
-  );
+function GuestOnlyRoute({ isAuthenticated, children }) {
+  const location = useLocation();
+  const returnUrl = new URLSearchParams(location.search).get('returnUrl');
+  const target = getSafeReturnUrl(returnUrl, '/');
+
+  return isAuthenticated ? <Navigate to={target} replace /> : children;
 }
 
 function App() {
   const { isAuthenticated, setIsAuthenticated } = useAuth();
 
-  // Функция выхода: сначала отзываем сессию на сервере, затем чистим-storage
+  // Функция выхода: сначала отзываем сессию на сервере, затем чистим storage
   const logout = async () => {
     try {
-      await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+      await fetch(apiUrl('/logout'), { method: 'POST', credentials: 'include' });
     } catch (err) {
       console.error('Ошибка выхода:', err);
     }
@@ -85,22 +91,48 @@ function App() {
       <VerificationBanner isAuthenticated={isAuthenticated} />
 
       <Routes>
-        <Route path="/auth/*" element={isAuthenticated ? <Navigate to="/" replace /> : <AuthPage setIsAuthenticated={setIsAuthenticated} />} />
-
-        <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage setIsAuthenticated={setIsAuthenticated} />} />
-        <Route path="/register" element={isAuthenticated ? <Navigate to="/" replace /> : <RegisterPage setIsAuthenticated={setIsAuthenticated} />} />
+        <Route
+          path="/login"
+          element={(
+            <GuestOnlyRoute isAuthenticated={isAuthenticated}>
+              <LoginPage setIsAuthenticated={setIsAuthenticated} />
+            </GuestOnlyRoute>
+          )}
+        />
+        <Route
+          path="/register"
+          element={(
+            <GuestOnlyRoute isAuthenticated={isAuthenticated}>
+              <RegisterPage setIsAuthenticated={setIsAuthenticated} />
+            </GuestOnlyRoute>
+          )}
+        />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/check-email" element={<CheckEmail />} />
 
-        <Route path="/" element={isAuthenticated ? <HomePage /> : <Navigate to="/auth/login" replace />} />
+        <Route path="/" element={<HomePage isAuthenticated={isAuthenticated} />} />
         <Route path="/search" element={<SearchPage />} />
-        <Route path="/my-books" element={isAuthenticated ? <MyBooksPage /> : <Navigate to="/auth/login" replace />} />
+        <Route
+          path="/my-books"
+          element={(
+            <RequireAuth isAuthenticated={isAuthenticated}>
+              <MyBooksPage />
+            </RequireAuth>
+          )}
+        />
         <Route path="/books/:bookId" element={<BookPage />} />
-        <Route path="/account" element={isAuthenticated ? <Account onLogout={logout} /> : <Navigate to="/auth/login" replace />} />
+        <Route
+          path="/account"
+          element={(
+            <RequireAuth isAuthenticated={isAuthenticated}>
+              <Account onLogout={logout} />
+            </RequireAuth>
+          )}
+        />
 
-        <Route path="*" element={<Navigate to={isAuthenticated ? "/" : "/auth/login"} replace />} />
+        <Route path="*" element={<Navigate to={isAuthenticated ? "/" : "/search"} replace />} />
       </Routes>
     </Router>
   );

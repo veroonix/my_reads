@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { apiUrl } from '../utils/api'
 import '../styles/Auth.css'
 
 function ResetPassword() {
@@ -16,7 +17,7 @@ function ResetPassword() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/reset-password', {
+      const response = await fetch(apiUrl('/reset-password'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -25,7 +26,7 @@ function ResetPassword() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Ошибка запроса')
       setMessage('Пароль изменён. Все сессии завершены.')
-      setTimeout(() => navigate('/auth/login'), 2000)
+      setTimeout(() => navigate('/login'), 2000)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -60,7 +61,7 @@ function ResetPassword() {
             </button>
           </form>
         )}
-        <p className="auth-switch"><Link to="/auth/login">Ко входу</Link></p>
+        <p className="auth-switch"><Link to="/login">Ко входу</Link></p>
       </div>
     </div>
   )

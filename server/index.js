@@ -35,18 +35,16 @@ const { apiLimiter } = require('./services/rateLimiter')
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/book-app'
 mongoose.connect(MONGO_URI)
 
-app.use('/api', apiLimiter)
+// Единая точка подключения версионированного API.
+const v1Router = express.Router()
 
-// Публичные маршруты аутентификации (логин/регистрация/сброс и т.д.)
-app.use('/api', authRoute)
+v1Router.use(authRoute)
+v1Router.use(bookSearchRoute)
+v1Router.use(bookAddRoute)
+v1Router.use(reviewsRoute)
+v1Router.use(sessionsRoute)
 
-// Защищённые маршруты
-app.use('/api', bookSearchRoute)
-app.use('/api', bookAddRoute)
-app.use('/api', reviewsRoute)
-app.use('/api', sessionsRoute)
-
-app.get('/api/me', verifyToken, async (req, res) => {
+v1Router.get('/me', verifyToken, async (req, res) => {
     try {
         const user = await User.findById(req.user.userId).select('name email createdAt isVerified')
         if (!user) return res.status(404).json({ message: 'Пользователь не найден' })
@@ -56,6 +54,8 @@ app.get('/api/me', verifyToken, async (req, res) => {
         return res.status(500).json({ message: 'Ошибка сервера' })
     }
 })
+
+app.use('/api/v1', apiLimiter, v1Router)
 
 const PORT = process.env.PORT || 1337
 app.listen(PORT, () => {

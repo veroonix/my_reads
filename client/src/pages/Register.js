@@ -1,5 +1,5 @@
 import { useState } from 'react'
-const API_URL = '/api';
+import { apiUrl } from '../utils/api'
 
 
 function App() {
@@ -9,7 +9,7 @@ function App() {
 
   async function registerUser(event) {
     event.preventDefault()
-    const response = await fetch(`${API_URL}/register`, {
+    const response = await fetch(apiUrl('/register'), {
       method: 'POST',
       credentials: 'include',
       headers: {

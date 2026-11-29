@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchWithAuth } from '../utils/authFetch'
+import { apiUrl } from '../utils/api'
 import '../styles/Account.css'
 
 const STATUS_LABELS = {
@@ -23,13 +24,13 @@ function Account({ onLogout }) {
 
     const loadData = async () => {
         try {
-            const me = await fetchWithAuth('/api/me')
+            const me = await fetchWithAuth(apiUrl('/me'))
             setProfile(me)
 
             // Книги и сессии загружаем независимо: ошибка в одном блоке
             // не должна блокировать отображение профиля.
             try {
-                const books = await fetchWithAuth('/api/books/get')
+                const books = await fetchWithAuth(apiUrl('/books/get'))
                 const list = books || []
                 const byStatus = { planned: 0, reading: 0, finished: 0, favourites: 0 }
                 list.forEach(b => {
@@ -42,7 +43,7 @@ function Account({ onLogout }) {
             }
 
             try {
-                const sessionsData = await fetchWithAuth('/api/sessions')
+                const sessionsData = await fetchWithAuth(apiUrl('/sessions'))
                 setSessions(sessionsData || [])
             } catch (err) {
                 console.error('Не удалось загрузить сессии:', err)
@@ -60,7 +61,7 @@ function Account({ onLogout }) {
     const revokeSession = async (id) => {
         setBusy(true)
         try {
-            await fetchWithAuth(`/api/sessions/${id}`, { method: 'DELETE' })
+            await fetchWithAuth(apiUrl(`/sessions/${id}`), { method: 'DELETE' })
             await loadData()
         } catch (err) {
             setError(err.message || 'Не удалось завершить сессию')
@@ -72,7 +73,7 @@ function Account({ onLogout }) {
     const logoutAll = async () => {
         setBusy(true)
         try {
-            await fetchWithAuth('/api/logout-all', { method: 'POST' })
+            await fetchWithAuth(apiUrl('/logout-all'), { method: 'POST' })
             if (onLogout) onLogout()
         } catch (err) {
             setError(err.message || 'Не удалось завершить сессии')

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchWithAuth } from '../utils/authFetch'
+import { apiUrl } from '../utils/api'
 import '../styles/App.css'
 
 function VerificationBanner({ isAuthenticated }) {
@@ -11,7 +12,7 @@ function VerificationBanner({ isAuthenticated }) {
     async function check() {
       if (!isAuthenticated) return
       try {
-        const me = await fetchWithAuth('/api/me')
+        const me = await fetchWithAuth(apiUrl('/me'))
         if (alive) setNeedVerify(me?.isVerified === false)
       } catch (err) {
         console.error(err)
@@ -27,7 +28,7 @@ function VerificationBanner({ isAuthenticated }) {
     try {
       const email = prompt('Введите email аккаунта:')
       if (!email) return
-      const response = await fetch('/api/resend-verification', {
+      const response = await fetch(apiUrl('/resend-verification'), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import useReviews from '../hooks/useReviews';
 import useUserBooks from '../hooks/useUserBooks';
-import { fetchWithAuth } from '../utils/authFetch';
+import { publicFetch } from '../utils/api';
+import { buildLoginUrl } from '../utils/returnUrl';
 import "../styles/BookPage.css";
 
 const STATUS_OPTIONS = [
@@ -12,17 +13,13 @@ const STATUS_OPTIONS = [
   { value: 'favourites', label: 'Избранное' }
 ];
 
-const STATUS_LABELS = {
-  planned: 'Запланировано',
-  reading: 'Читаю',
-  finished: 'Прочитано',
-  favourites: 'Избранное',
-};
-
 function BookPage() {
   const { bookId } = useParams();
   const navigate = useNavigate();
-  const { userBooks, deleteBook, addBook, updateBookStatus } = useUserBooks();
+  const location = useLocation();
+  const isAuthenticated = !!sessionStorage.getItem('accessToken');
+  const loginUrl = buildLoginUrl(`${location.pathname}${location.search}`);
+  const { userBooks, deleteBook, addBook, updateBookStatus } = useUserBooks(isAuthenticated);
   const {
     reviews,
     userReview,
@@ -31,9 +28,8 @@ function BookPage() {
     averageRating,
     submitReview,
     deleteReview
-  } = useReviews(bookId);
+  } = useReviews(bookId, isAuthenticated);
 
-  const isAuthenticated = !!sessionStorage.getItem('accessToken');
   const [volume, setVolume] = useState(null);
   const [volumeError, setVolumeError] = useState('');
   const [formData, setFormData] = useState({ text: '', rating: 0 });
@@ -51,11 +47,11 @@ function BookPage() {
     let mounted = true;
     async function loadVolume() {
       try {
-        const data = await fetchWithAuth(`/api/books/volume/${encodeURIComponent(bookId)}`);
+        const data = await publicFetch(`/books/volume/${encodeURIComponent(bookId)}`);
         if (mounted) setVolume(data);
       } catch (err) {
         console.error('Не удалось загрузить данные книги:', err);
-        if (mounted) setVolumeError('Не удалось загрузить данные книги из каталога.');
+        if (mounted) setVolumeError(err.message || 'Не удалось загрузить данные книги из каталога.');
       }
     }
     if (bookId) loadVolume();
@@ -113,9 +109,8 @@ function BookPage() {
     }
   };
 
-  const myReadsRatingText = reviews?.length
-    ? `Оценка MyReads: ${Number(averageRating).toFixed(1)} ★ (${reviews.length} ${reviews.length === 1 ? 'отзыв' : 'отзывов'})`
-    : 'Пока нет оценок MyReads. Станьте первым!';
+  const hasLocalRatings = reviews?.length > 0;
+  const localRating = hasLocalRatings ? Number(averageRating).toFixed(1) : '—';
 
   return (
     <div className="book-page">
@@ -128,30 +123,50 @@ function BookPage() {
         <div className="book-info">
           <h1>{title}</h1>
           <p className="authors">{authors}</p>
-          <div className="rating-container">
-            <span className="average-rating">{myReadsRatingText}</span>
+
+          <div className="book-ratings">
+            <div className="rating-primary">
+              <div className="rating-score">
+                <strong>{localRating}</strong>
+                {hasLocalRatings && <span className="rating-star">★</span>}
+              </div>
+              <div className="rating-copy">
+                <span className="rating-source">MyReads</span>
+                <span className="rating-count">
+                  {hasLocalRatings ? `оценок: ${reviews.length}` : 'пока нет оценок'}
+                </span>
+              </div>
+            </div>
+
             {googleRating ? (
-              <span className="status">
-                Google Books: ★ {googleRating}/5{googleRatingsCount ? ` (${googleRatingsCount})` : ''}
-              </span>
+              <div className="rating-google">
+                <span className="rating-source">Google Books</span>
+                <span className="google-score">★ {googleRating} / 5</span>
+                {googleRatingsCount ? (
+                  <span className="rating-count">оценок: {googleRatingsCount}</span>
+                ) : null}
+              </div>
             ) : null}
           </div>
 
           {isAuthenticated ? (
             <div className="status-control">
-              <select value={collectionBook?.status || ''} onChange={handleStatusChange} className="status-select">
-                <option value="">{collectionBook ? 'Изменить статус' : 'Добавить в коллекцию'}</option>
+              <label className="status-label" htmlFor="book-status">Статус книги</label>
+              <select
+                id="book-status"
+                value={collectionBook?.status || ''}
+                onChange={handleStatusChange}
+                className="status-select"
+              >
+                <option value="">{collectionBook ? 'Выберите статус' : 'Добавить в коллекцию'}</option>
                 {STATUS_OPTIONS.map(option => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
-              {collectionBook?.status && (
-                <span className="status">Статус: {STATUS_LABELS[collectionBook.status] || collectionBook.status}</span>
-              )}
             </div>
           ) : (
             <p className="auth-hint">
-              <Link to="/auth/login">Войдите</Link>, чтобы добавить книгу в коллекцию и изменить статус.
+              <Link to={loginUrl}>Войдите</Link>, чтобы добавить книгу в коллекцию и изменить статус.
             </p>
           )}
         </div>
@@ -168,56 +183,56 @@ function BookPage() {
         <h2>Отзывы MyReads ({reviews ? reviews.length : 0})</h2>
 
         {!loading && !isAuthenticated && (
-          <p className="auth-hint"><Link to="/auth/login">Войдите</Link>, чтобы оставить отзыв и оценку.</p>
+          <p className="auth-hint"><Link to={loginUrl}>Войдите</Link>, чтобы оставить отзыв и оценку.</p>
         )}
 
         {!loading && isAuthenticated && (
-          <>
-            <form onSubmit={handleSubmit} className="review-form">
-              <div className="rating">
-                {[1, 2, 3, 4, 5].map(star => (
-                  <button
-                    key={star}
-                    type="button"
-                    className={formData.rating >= star ? 'active' : ''}
-                    onClick={() => setFormData(prev => ({ ...prev, rating: star }))}
-                  >
-                    ★
-                  </button>
-                ))}
-              </div>
-
-              <textarea
-                value={formData.text}
-                onChange={e => setFormData(prev => ({ ...prev, text: e.target.value }))}
-                placeholder="Ваш отзыв..."
-              />
-
-              <div className="form-actions">
-                <button type="submit" className="submit-review-btn">
-                  {userReview ? 'Обновить' : 'Опубликовать'}
+          <form onSubmit={handleSubmit} className="review-form">
+            <div className="rating">
+              {[1, 2, 3, 4, 5].map(star => (
+                <button
+                  key={star}
+                  type="button"
+                  className={formData.rating >= star ? 'active' : ''}
+                  onClick={() => setFormData(prev => ({ ...prev, rating: star }))}
+                >
+                  ★
                 </button>
-                {userReview && (
-                  <button type="button" className="delete" onClick={deleteReview}>
-                    Удалить отзыв
-                  </button>
-                )}
-              </div>
-            </form>
-
-            <div className="reviews-list">
-              {(reviews || []).map(review => (
-                <div key={review._id} className="review-card">
-                  <div className="review-header">
-                    <span className="user">{review.userId?.name || 'Аноним'}</span>
-                    <div className="stars">{'★'.repeat(review.userRating)}</div>
-                  </div>
-                  <p className="review-text">{review.reviewText}</p>
-                  <time>{new Date(review.createdAt).toLocaleDateString()}</time>
-                </div>
               ))}
             </div>
-          </>
+
+            <textarea
+              value={formData.text}
+              onChange={e => setFormData(prev => ({ ...prev, text: e.target.value }))}
+              placeholder="Ваш отзыв..."
+            />
+
+            <div className="form-actions">
+              <button type="submit" className="submit-review-btn">
+                {userReview ? 'Обновить' : 'Опубликовать'}
+              </button>
+              {userReview && (
+                <button type="button" className="delete" onClick={deleteReview}>
+                  Удалить отзыв
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+
+        {!loading && reviews?.length > 0 && (
+          <div className="reviews-list">
+            {reviews.map(review => (
+              <div key={review._id} className="review-card">
+                <div className="review-header">
+                  <span className="user">{review.userId?.name || 'Аноним'}</span>
+                  <div className="stars">{'★'.repeat(review.userRating)}</div>
+                </div>
+                <p className="review-text">{review.reviewText}</p>
+                <time>{new Date(review.createdAt).toLocaleDateString()}</time>
+              </div>
+            ))}
+          </div>
         )}
 
         {loading && <div>Загрузка отзывов...</div>}

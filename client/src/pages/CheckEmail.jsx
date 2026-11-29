@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { apiUrl } from '../utils/api'
+import { buildLoginUrl } from '../utils/returnUrl'
 import '../styles/Auth.css'
 
 function CheckEmail() {
@@ -8,6 +10,7 @@ function CheckEmail() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const loginUrl = buildLoginUrl(location.state?.returnUrl)
 
   const resend = async (e) => {
     e.preventDefault()
@@ -15,7 +18,7 @@ function CheckEmail() {
     setError('')
     setMessage('')
     try {
-      const response = await fetch('/api/resend-verification', {
+      const response = await fetch(apiUrl('/resend-verification'), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -57,7 +60,7 @@ function CheckEmail() {
           </button>
         </form>
         <p className="auth-switch">Письмо не пришло? Проверьте папку «Спам».</p>
-        <p className="auth-switch"><Link to="/auth/login">Вернуться ко входу</Link></p>
+        <p className="auth-switch"><Link to={loginUrl}>Вернуться ко входу</Link></p>
       </div>
     </div>
   )

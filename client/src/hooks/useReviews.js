@@ -1,8 +1,9 @@
 // hooks/useReviews.js
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { fetchWithAuth } from '../utils/authFetch';
+import { apiUrl, publicFetch } from '../utils/api';
 
-export default function useReviews(bookId) {
+export default function useReviews(bookId, enabled = true) {
   const [reviews, setReviews] = useState([]);
   const [userReview, setUserReview] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -10,41 +11,44 @@ export default function useReviews(bookId) {
   const [averageRating, setAverageRating] = useState(0);
 
   // Основная функция загрузки данных
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
 
-      // Параллельная загрузка данных
+      // Рейтинг и отзывы публичны; личный отзыв запрашиваем только для авторизованного.
       const [reviewsResponse, userReviewResponse] = await Promise.all([
-        fetchWithAuth(`/api/books/raiting?bookId=${bookId}`),
-        fetchWithAuth(`/api/books/user-review?bookId=${bookId}`)
+        publicFetch(`/books/raiting?bookId=${encodeURIComponent(bookId)}`),
+        enabled
+          ? fetchWithAuth(apiUrl(`/books/user-review?bookId=${encodeURIComponent(bookId)}`))
+          : Promise.resolve(null)
       ]);
 
-      // Обрабатываем ответ с рейтингом и отзывами
       if (reviewsResponse) {
         setReviews(reviewsResponse.reviews || []);
         setAverageRating(reviewsResponse.averageRating || 0);
+      } else {
+        setReviews([]);
+        setAverageRating(0);
       }
 
-      // Обрабатываем пользовательский отзыв
       setUserReview(userReviewResponse);
     } catch (error) {
       setError(error.message || 'Ошибка загрузки отзывов');
     } finally {
       setLoading(false);
     }
-  };
+  }, [bookId, enabled]);
 
   // Эффект для первичной загрузки данных
   useEffect(() => {
     if (bookId) loadData();
-  }, [bookId]);
+  }, [bookId, loadData]);
 
   // Отправка/обновление отзыва
   const submitReview = async (reviewData) => {
     try {
-      const response = await fetchWithAuth('/api/books/review/add', {
+      const response = await fetchWithAuth(apiUrl('/books/review/add'), {
         method: 'POST',
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -55,7 +59,7 @@ export default function useReviews(bookId) {
         })
       });
 
-      await loadData(); // Перезагружаем данные после изменения
+      await loadData();
       return response;
     } catch (error) {
       throw new Error(error.message || 'Ошибка сохранения отзыва');
@@ -65,13 +69,13 @@ export default function useReviews(bookId) {
   // Удаление отзыва
   const deleteReview = async () => {
     try {
-      await fetchWithAuth('/api/books/review/delete', {
+      await fetchWithAuth(apiUrl('/books/review/delete'), {
         method: 'DELETE',
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bookId })
       });
 
-      await loadData(); // Перезагружаем данные после удаления
+      await loadData();
     } catch (error) {
       throw new Error(error.message || 'Ошибка удаления отзыва');
     }

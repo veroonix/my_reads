@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { fetchWithAuth } from '../utils/authFetch';
+import { publicFetch } from '../utils/api';
 
 function useBookSearch() {
   const location = useLocation();
@@ -19,14 +19,14 @@ function useBookSearch() {
 
   const searchBooks = async (searchTerm, userBooks = []) => {
     if (!searchTerm.trim()) return;
-    
+
     setLoading(true);
     setError(null);
-    
+
     try {
-      const data = await fetchWithAuth(`/api/books/search?title=${encodeURIComponent(searchTerm)}`);
-      
-      if (data.items) {
+      const data = await publicFetch(`/books/search?title=${encodeURIComponent(searchTerm)}`);
+
+      if (data?.items) {
         const mergedResults = data.items.map(item => ({
           ...item,
           status: userBooks.find(book => book.bookId === item.id)?.status || null
@@ -36,7 +36,7 @@ function useBookSearch() {
         setSearchResults([]);
       }
     } catch (error) {
-      setError("Не удалось загрузить книги. Пожалуйста, попробуйте снова.");
+      setError(error.message || "Не удалось загрузить книги. Пожалуйста, попробуйте снова.");
     } finally {
       setLoading(false);
     }

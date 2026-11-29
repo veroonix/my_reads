@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { apiUrl } from '../utils/api'
 import '../styles/Auth.css'
 
 function VerifyEmail() {
@@ -16,7 +17,7 @@ function VerifyEmail() {
         return
       }
       try {
-        const response = await fetch('/api/verify-email', {
+        const response = await fetch(apiUrl('/verify-email'), {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
@@ -41,9 +42,9 @@ function VerifyEmail() {
         <p className="auth-lead">{state.loading ? 'Проверяем ссылку...' : state.message}</p>
         {!state.loading && (
           state.ok ? (
-            <button className="auth-primary" onClick={() => navigate('/auth/login')}>Войти на сайт</button>
+            <button className="auth-primary" onClick={() => navigate('/login')}>Войти на сайт</button>
           ) : (
-            <p className="auth-switch"><Link to="/auth/login">Вернуться ко входу</Link></p>
+            <p className="auth-switch"><Link to="/login">Вернуться ко входу</Link></p>
           )
         )}
       </div>

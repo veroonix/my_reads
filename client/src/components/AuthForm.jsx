@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { getSafeReturnUrl } from '../utils/returnUrl';
 import '../styles/Auth.css';
 
-function AuthForm({ type, onSubmit }) {
+function AuthForm({ type, onSubmit, error = '' }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [searchParams] = useSearchParams();
+
+  const safeReturnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '');
+  const returnQuery = safeReturnUrl
+    ? `?returnUrl=${encodeURIComponent(safeReturnUrl)}`
+    : '';
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -27,6 +34,7 @@ function AuthForm({ type, onSubmit }) {
             ? 'Войдите, чтобы управлять своей библиотекой и отзывами.'
             : 'Зарегистрируйтесь, чтобы вести список прочитанных книг.'}
         </p>
+        {error && <div className="auth-error">{error}</div>}
         <form onSubmit={handleSubmit} className="auth-form">
           {!isLogin && (
             <>
@@ -64,8 +72,17 @@ function AuthForm({ type, onSubmit }) {
             {isLogin ? 'Войти' : 'Зарегистрироваться'}
           </button>
         </form>
-        {isLogin && (
-          <p className="auth-switch"><Link to="/forgot-password">Забыли пароль?</Link></p>
+        {isLogin ? (
+          <>
+            <p className="auth-switch"><Link to={`/forgot-password${returnQuery}`}>Забыли пароль?</Link></p>
+            <p className="auth-switch">
+              Нет аккаунта? <Link to={`/register${returnQuery}`}>Зарегистрироваться</Link>
+            </p>
+          </>
+        ) : (
+          <p className="auth-switch">
+            Уже есть аккаунт? <Link to={`/login${returnQuery}`}>Войти</Link>
+          </p>
         )}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { fetchWithAuth } from "../utils/authFetch"
-const api = "/api"; 
+import { apiUrl } from "../utils/api"
 
 
 const headers = {
@@ -20,16 +20,13 @@ const renderBookStatus = (book) => {
 //Поиск книги
 export const searchBook = async (title) => {
   try {
-    const response = await fetchWithAuth(`/api/books/search?title=${encodeURIComponent(title)}`, {
+    const data = await fetchWithAuth(apiUrl(`/books/search?title=${encodeURIComponent(title)}`), {
       method: "GET",
       headers: { "Content-Type": "application/json" },
     });
 
-    // Парсинг JSON-ответа
-    const data = await response.json();
-
     // Применяем renderBookStatus для установки поля status, сохраняя все остальные свойства
-    const modifiedResult = data.items.map((book) => ({
+    const modifiedResult = (data?.items || []).map((book) => ({
       ...book,
       status: renderBookStatus(book),
     }));

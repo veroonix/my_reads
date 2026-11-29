@@ -1,6 +1,5 @@
 import { useState } from 'react'
-
-const API_URL = '/api';
+import { apiUrl } from '../utils/api'
 
 function App() {
   const [email, setEmail] = useState('')
@@ -8,7 +7,7 @@ function App() {
 
   async function loginUser(event) {
     event.preventDefault()
-    const response =  await fetch(`${API_URL}/login`,  {
+    const response =  await fetch(apiUrl('/login'),  {
       method: 'POST',
       credentials: 'include',
       headers: {
