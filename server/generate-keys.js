@@ -1,5 +1,4 @@
 // Генерация ключей для RS256 (access) и HS256 (refresh).
-// Запуск: node generate-keys.js
 const fs = require('fs')
 const path = require('path')
 const { generateKeyPairSync } = require('crypto')
