@@ -1,12 +1,4 @@
-import { useState } from 'react';
 import BookCard from './BookCard';
-
-const STATUSES = {
-  planned: 'Запланировано',
-  reading: 'Читаю',
-  finished: 'Прочитано',
-  favourites: 'Избранное'
-};
 
 function BookShelf({ books, onStatusChange, onDelete }) {
   return (

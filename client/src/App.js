@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import SearchPage from './pages/MySearchPage';
@@ -14,7 +15,7 @@ import CheckEmail from './pages/CheckEmail';
 import RequireAuth from './components/RequireAuth';
 import { buildLoginUrl, getSafeReturnUrl, isAuthPath } from './utils/returnUrl';
 import { apiUrl } from './utils/api';
-import { useState } from 'react';
+import { clearAccessToken, restoreSession } from './utils/authFetch';
 import "./styles/App.css";
 
 // Компонент шапки с навигацией
@@ -52,37 +53,43 @@ function Header({ isAuthenticated, logout }) {
   );
 }
 
-// Функция проверки аутентификации
-function useAuth() {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    const token = localStorage.getItem('accessToken') || sessionStorage.getItem('accessToken');
-    return !!token;
-  });
-
-  return { isAuthenticated, setIsAuthenticated };
-}
-
-function GuestOnlyRoute({ isAuthenticated, children }) {
+function GuestOnlyRoute({ status, children }) {
   const location = useLocation();
   const returnUrl = new URLSearchParams(location.search).get('returnUrl');
   const target = getSafeReturnUrl(returnUrl, '/');
 
-  return isAuthenticated ? <Navigate to={target} replace /> : children;
+  // Пока silent auth не завершён, не показываем форму и не редиректим.
+  if (status === 'loading') return <div className="page-loading">Проверяем сессию…</div>;
+
+  return status === 'authenticated' ? <Navigate to={target} replace /> : children;
 }
 
 function App() {
-  const { isAuthenticated, setIsAuthenticated } = useAuth();
+  // loading → guest | authenticated. Редиректы выполняются только после silent auth.
+  const [authStatus, setAuthStatus] = useState('loading');
+  const isAuthenticated = authStatus === 'authenticated';
 
-  // Функция выхода: сначала отзываем сессию на сервере, затем чистим storage
+  useEffect(() => {
+    let active = true;
+
+    restoreSession().then(ok => {
+      if (active) setAuthStatus(ok ? 'authenticated' : 'guest');
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Функция выхода: сначала отзываем сессию на сервере, затем чистим память.
   const logout = async () => {
     try {
       await fetch(apiUrl('/logout'), { method: 'POST', credentials: 'include' });
     } catch (err) {
       console.error('Ошибка выхода:', err);
     }
-    localStorage.clear();
-    sessionStorage.clear();
-    setIsAuthenticated(false);
+    clearAccessToken();
+    setAuthStatus('guest');
   };
 
   return (
@@ -94,16 +101,16 @@ function App() {
         <Route
           path="/login"
           element={(
-            <GuestOnlyRoute isAuthenticated={isAuthenticated}>
-              <LoginPage setIsAuthenticated={setIsAuthenticated} />
+            <GuestOnlyRoute status={authStatus}>
+              <LoginPage onAuthenticated={() => setAuthStatus('authenticated')} />
             </GuestOnlyRoute>
           )}
         />
         <Route
           path="/register"
           element={(
-            <GuestOnlyRoute isAuthenticated={isAuthenticated}>
-              <RegisterPage setIsAuthenticated={setIsAuthenticated} />
+            <GuestOnlyRoute status={authStatus}>
+              <RegisterPage onAuthenticated={() => setAuthStatus('authenticated')} />
             </GuestOnlyRoute>
           )}
         />
@@ -113,20 +120,20 @@ function App() {
         <Route path="/check-email" element={<CheckEmail />} />
 
         <Route path="/" element={<HomePage isAuthenticated={isAuthenticated} />} />
-        <Route path="/search" element={<SearchPage />} />
+        <Route path="/search" element={<SearchPage isAuthenticated={isAuthenticated} />} />
         <Route
           path="/my-books"
           element={(
-            <RequireAuth isAuthenticated={isAuthenticated}>
+            <RequireAuth status={authStatus}>
               <MyBooksPage />
             </RequireAuth>
           )}
         />
-        <Route path="/books/:bookId" element={<BookPage />} />
+        <Route path="/books/:bookId" element={<BookPage isAuthenticated={isAuthenticated} />} />
         <Route
           path="/account"
           element={(
-            <RequireAuth isAuthenticated={isAuthenticated}>
+            <RequireAuth status={authStatus}>
               <Account onLogout={logout} />
             </RequireAuth>
           )}

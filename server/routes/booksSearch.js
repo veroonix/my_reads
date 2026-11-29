@@ -1,8 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const fetch = require("node-fetch"); // Для запроса в Google API
-const verifyToken = require("../middleware/auth"); // Защита маршрутов
-const requireVerified = require("../middleware/requireVerified");
 
 const api = 'https://www.googleapis.com';
 const apiKey = process.env.GOOGLE_BOOKS_API_KEY || process.env.REACT_APP_GOOGLE_BOOKS_API_KEY;
@@ -47,7 +45,7 @@ function dedupeItems(items = []) {
 router.get("/books/search", async (req, res) => {
     const { title } = req.query;
 
-    if (!title || !title.trim()) {
+    if (typeof title !== "string" || !title.trim() || title.length > 200) {
         return res.status(400).json({ error: "Укажите название книги" });
     }
 
@@ -86,7 +84,7 @@ router.get("/books/search", async (req, res) => {
 router.get("/books/volume/:id", async (req, res) => {
     const { id } = req.params;
 
-    if (!id) {
+    if (typeof id !== "string" || !id.trim() || id.length > 128) {
         return res.status(400).json({ error: "Не указан id книги" });
     }
 

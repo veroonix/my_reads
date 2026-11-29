@@ -6,7 +6,7 @@ module.exports = async function requireVerified(req, res, next) {
     try {
         if (process.env.REQUIRE_EMAIL_VERIFICATION === 'false') return next()
 
-        const user = await User.findById(req.user.userId).select('isVerified')
+        const user = await User.findById(req.user.id).select('isVerified')
         if (!user) return res.status(404).json({ error: 'Пользователь не найден' })
 
         if (!user.isVerified) {

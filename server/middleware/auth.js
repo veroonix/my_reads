@@ -19,8 +19,12 @@ const verifyToken = (req, res, next) => {
             return res.sendStatus(401)
         }
 
-        // Исторический контракт middleware; унификация на req.user.id — Этап 1.
-        req.user = { userId: decoded.userId }
+        // Канонический контракт: идентичность только из проверенного JWT.
+        req.user = {
+            id: decoded.userId,
+            sessionId: decoded.sid || null,
+            familyId: decoded.fid || null,
+        }
         next()
     })
 }

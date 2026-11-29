@@ -24,12 +24,12 @@ app.use(cors({
 app.use(express.json())
 
 const authRoute = require('./routes/auth')
+const googleAuthRoute = require('./routes/googleAuth')
 const bookSearchRoute = require('./routes/booksSearch')
 const bookAddRoute = require('./routes/Books')
 const reviewsRoute = require('./routes/reviews')
 const sessionsRoute = require('./routes/sessions')
 const verifyToken = require('./middleware/auth')
-const requireVerified = require('./middleware/requireVerified')
 const { apiLimiter } = require('./services/rateLimiter')
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/book-app'
@@ -39,6 +39,7 @@ mongoose.connect(MONGO_URI)
 const v1Router = express.Router()
 
 v1Router.use(authRoute)
+v1Router.use(googleAuthRoute)
 v1Router.use(bookSearchRoute)
 v1Router.use(bookAddRoute)
 v1Router.use(reviewsRoute)
@@ -46,7 +47,7 @@ v1Router.use(sessionsRoute)
 
 v1Router.get('/me', verifyToken, async (req, res) => {
     try {
-        const user = await User.findById(req.user.userId).select('name email createdAt isVerified')
+        const user = await User.findById(req.user.id).select('name email createdAt isVerified')
         if (!user) return res.status(404).json({ message: 'Пользователь не найден' })
         return res.json(user)
     } catch (err) {

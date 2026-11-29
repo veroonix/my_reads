@@ -65,8 +65,18 @@ cd ../server && npm run dev
 ```bash
 cd server
 node generate-keys.js
-cp .env.example .env   # укажите пути к ключам, GOOGLE_BOOKS_API_KEY и настройки почты
+cp .env.example .env   # укажите пути к ключам, GOOGLE_CLIENT_ID, GOOGLE_BOOKS_API_KEY и настройки почты
 ```
+
+### Вход через Google
+
+Создайте OAuth 2.0 Client ID типа «Web application» в Google Cloud Console и добавьте `http://localhost:3000` в Authorized JavaScript origins.
+
+- В `server/.env`: `GOOGLE_CLIENT_ID=...`
+- В `client/.env`: `REACT_APP_GOOGLE_CLIENT_ID=...`
+- Для Docker оба файла уже используются при сборке: `client/.env` попадает в React-бандл, `server/.env` монтируется в контейнер сервера.
+
+Секрет клиента для входа через Google ID token не нужен. Если Client ID не задан, кнопка Google не показывается, а локальный вход по email/паролю продолжает работать.
 
 ### Почта (Gmail OAuth2)
 

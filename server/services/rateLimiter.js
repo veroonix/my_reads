@@ -72,6 +72,12 @@ const tokenLimiter = createLimiter({
     prefix: 'token',
 })
 
+const googleLimiter = createLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    prefix: 'google',
+})
+
 const apiLimiter = createLimiter({
     windowMs: 15 * 60 * 1000,
     max: 300,
@@ -84,5 +90,6 @@ module.exports = {
     resendLimiter,
     resetLimiter,
     tokenLimiter,
+    googleLimiter,
     apiLimiter,
 }

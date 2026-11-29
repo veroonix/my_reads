@@ -91,6 +91,40 @@
   cursor: not-allowed;
 }
 
+.auth-hint {
+  margin: -4px 0 10px;
+  color: #7f8c8d;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.auth-google {
+  margin-top: 18px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: #95a5a6;
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e5e9ec;
+}
+
+.auth-google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 40px;
+}
+
 .auth-switch {
   margin: 20px 0 0;
   font-size: 14px;

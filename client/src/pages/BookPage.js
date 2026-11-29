@@ -13,11 +13,10 @@ const STATUS_OPTIONS = [
   { value: 'favourites', label: 'Избранное' }
 ];
 
-function BookPage() {
+function BookPage({ isAuthenticated = false }) {
   const { bookId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const isAuthenticated = !!sessionStorage.getItem('accessToken');
   const loginUrl = buildLoginUrl(`${location.pathname}${location.search}`);
   const { userBooks, deleteBook, addBook, updateBookStatus } = useUserBooks(isAuthenticated);
   const {

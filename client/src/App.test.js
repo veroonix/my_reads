@@ -22,18 +22,18 @@ test('guest can open public search', () => {
   expect(screen.getByPlaceholderText('Введите название книги')).toBeInTheDocument();
 });
 
-test('register page is available at canonical route', () => {
+test('register page is available at canonical route', async () => {
   window.history.pushState({}, '', '/register');
   render(<App />);
 
-  expect(screen.getByRole('heading', { name: 'Создать аккаунт' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Создать аккаунт' })).toBeInTheDocument();
 });
 
-test('login keeps a safe returnUrl in registration link', () => {
+test('login keeps a safe returnUrl in registration link', async () => {
   window.history.pushState({}, '', '/login?returnUrl=%2Faccount');
   render(<App />);
 
-  expect(screen.getByRole('link', { name: 'Зарегистрироваться' }))
+  expect(await screen.findByRole('link', { name: 'Зарегистрироваться' }))
     .toHaveAttribute('href', '/register?returnUrl=%2Faccount');
 });
 

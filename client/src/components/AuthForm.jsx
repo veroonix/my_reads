@@ -3,11 +3,15 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { getSafeReturnUrl } from '../utils/returnUrl';
 import '../styles/Auth.css';
 
-function AuthForm({ type, onSubmit, error = '' }) {
+function AuthForm({ type, onSubmit, error = '', google = null }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [formError, setFormError] = useState('');
   const [searchParams] = useSearchParams();
+
+  const isLogin = type === 'login';
 
   const safeReturnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '');
   const returnQuery = safeReturnUrl
@@ -16,13 +20,20 @@ function AuthForm({ type, onSubmit, error = '' }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const formData = type === 'login'
+    setFormError('');
+
+    if (!isLogin && password !== confirmPassword) {
+      setFormError('Пароли не совпадают');
+      return;
+    }
+
+    const formData = isLogin
       ? { email, password }
       : { name, email, password };
     onSubmit(formData);
   };
 
-  const isLogin = type === 'login';
+  const visibleError = formError || error;
 
   return (
     <div className="auth-page">
@@ -32,9 +43,9 @@ function AuthForm({ type, onSubmit, error = '' }) {
         <p className="auth-lead">
           {isLogin
             ? 'Войдите, чтобы управлять своей библиотекой и отзывами.'
-            : 'Зарегистрируйтесь, чтобы вести список прочитанных книг.'}
+            : 'Зарегистрируйтесь по email или через Google, чтобы собирать книги и делиться отзывами.'}
         </p>
-        {error && <div className="auth-error">{error}</div>}
+        {visibleError && <div className="auth-error">{visibleError}</div>}
         <form onSubmit={handleSubmit} className="auth-form">
           {!isLogin && (
             <>
@@ -45,6 +56,7 @@ function AuthForm({ type, onSubmit, error = '' }) {
                 onChange={e => setName(e.target.value)}
                 type="text"
                 placeholder="Как к вам обращаться"
+                autoComplete="name"
                 required
               />
             </>
@@ -56,6 +68,7 @@ function AuthForm({ type, onSubmit, error = '' }) {
             onChange={e => setEmail(e.target.value)}
             type="email"
             placeholder="you@example.com"
+            autoComplete="email"
             required
           />
           <label htmlFor="auth-password">Пароль</label>
@@ -64,14 +77,32 @@ function AuthForm({ type, onSubmit, error = '' }) {
             value={password}
             onChange={e => setPassword(e.target.value)}
             type="password"
-            placeholder="Не менее 6 символов"
+            placeholder="Не менее 8 символов"
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
             required
-            minLength={6}
+            minLength={8}
           />
+          {!isLogin && (
+            <>
+              <label htmlFor="auth-confirm-password">Повторите пароль</label>
+              <input
+                id="auth-confirm-password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                type="password"
+                placeholder="Ещё раз"
+                autoComplete="new-password"
+                required
+                minLength={8}
+              />
+              <p className="auth-hint">Пароль должен содержать не менее 8 символов.</p>
+            </>
+          )}
           <button type="submit" className="auth-primary">
             {isLogin ? 'Войти' : 'Зарегистрироваться'}
           </button>
         </form>
+        {google}
         {isLogin ? (
           <>
             <p className="auth-switch"><Link to={`/forgot-password${returnQuery}`}>Забыли пароль?</Link></p>

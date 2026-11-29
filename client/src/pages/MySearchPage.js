@@ -7,10 +7,9 @@ import BookSearchForm from "../components/BookSearchForm";
 import BookGrid from "../components/BookGrid";
 import "../styles/BookCard.css";
 
-function App() {
+function App({ isAuthenticated = false }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const isAuthenticated = !!sessionStorage.getItem("accessToken");
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
